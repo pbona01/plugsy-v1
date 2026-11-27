@@ -92,6 +92,7 @@ import Navbar from "./components/layout/Navbar";
 import DashboardBackButton from "./components/layout/DashboardBackButton";
 import Footer from "./components/layout/Footer";
 import LoadingSplash from "./components/LoadingSplash";
+import BlackFridayCapcutPopup from "./components/BlackFridayCapcutPopup";
 import { safeAuthRedirect } from "./utils/safeAuthRedirect";
 import { Toaster } from "react-hot-toast";
 import { initOneSignal, clearAppBadge, silentlyLinkOneSignalUser, logoutOneSignalUser } from "./utils/onesignal";
@@ -786,6 +787,8 @@ function AppContent({
   const hideFloatingSupport = isMessagingPage || /^\/(login|register|signup|sign-in|sign-up)(\/|$)/.test(location.pathname) ||
     location.pathname.startsWith("/wallet") || location.pathname.startsWith("/portfolio") || location.pathname.startsWith("/marketplace") ||
     location.pathname === "/checkout/confirm" || location.pathname === "/payment/callback";
+  const showBlackFridayPopup = !isStandalonePage && !/^\/(login|register|signup|sign-in|sign-up|admin)(\/|$)/.test(location.pathname) &&
+    !location.pathname.startsWith("/checkout") && !location.pathname.startsWith("/payment/");
 
   if (isStandalonePage) {
     return (
@@ -809,6 +812,7 @@ function AppContent({
           {!hideFloatingSupport && <ChatWidget />}
           <NotificationBell />
           <InstallApp />
+          {showBlackFridayPopup && <BlackFridayCapcutPopup />}
         </Suspense>
       </div>
     </CallProvider>
