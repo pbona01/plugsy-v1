@@ -38,10 +38,10 @@ export default function BlackFridayCapcutPopup() {
           <Sparkles size={13} /> Black Friday sale
         </span>
         <h2 id="black-friday-title" className="relative mt-5 text-3xl font-black tracking-tight">
-          CapCut Pro, from ₦4,000/month
+          Get CapCut Pro for ₦4,000/month
         </h2>
         <p className="relative mt-3 text-sm leading-6 text-brand-text-secondary">
-          Get 1 month for <strong className="text-brand-text">₦4,500</strong>. Booking 2 months or more? Get it for <strong className="text-brand-text">₦4,000/month</strong>.
+          Black Friday special: get your CapCut Pro subscription for <strong className="text-brand-text">₦4,000/month</strong>.
         </p>
         <div className="relative mt-5 flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[.08] px-4 py-3 text-xs font-bold text-amber-600 dark:text-amber-300">
           <Clock3 size={16} /> Ends 4 December
