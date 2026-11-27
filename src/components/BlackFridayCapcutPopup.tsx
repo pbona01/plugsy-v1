@@ -2,22 +2,19 @@ import { Clock3, MessageCircle, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const CAMPAIGN_END = new Date("2026-12-04T23:59:59+01:00").getTime();
-const DISMISS_KEY = "plugsy-black-friday-capcut-2026-dismissed";
 
 export default function BlackFridayCapcutPopup() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (Date.now() >= CAMPAIGN_END) return;
-    if (window.localStorage.getItem(DISMISS_KEY)) return;
     const timer = window.setTimeout(() => setOpen(true), 700);
     return () => window.clearTimeout(timer);
   }, []);
 
-  const close = () => {
-    window.localStorage.setItem(DISMISS_KEY, "true");
-    setOpen(false);
-  };
+  // A visitor can close the offer for their current view. It intentionally
+  // returns on a new visit while the limited sale is still live.
+  const close = () => setOpen(false);
 
   if (!open) return null;
 
