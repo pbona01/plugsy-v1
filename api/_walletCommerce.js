@@ -1922,6 +1922,8 @@ export async function handleUpdateUsername(req, res) {
   });
 }
 
+const HIGH_VALUE_WITHDRAWAL_THRESHOLD = 2_000_000;
+
 export async function handleWithdrawal(req, res) {
   const context = await requireMutationContext(req, res);
   if (!context) return;
@@ -2013,12 +2015,22 @@ export async function handleWithdrawal(req, res) {
     }
 
     if (reservation.pending_manual_review === true) {
+      const isHighValue = Number(reservation.amount || amount) >= HIGH_VALUE_WITHDRAWAL_THRESHOLD;
       return res.status(200).json({
-        success: false,
+        success: isHighValue,
         alreadyProcessed: true,
         pending: true,
         manualReview: true,
+        status: "manual_review",
         reference: reservation.reference,
+        amount: reservation.amount,
+        fee: reservation.fee,
+        balanceAfter: reservation.balance_after,
+        ...(isHighValue
+          ? {
+              message: `Your withdrawal of ₦${Number(reservation.amount || amount).toLocaleString()} is reserved and under manual review by Plugsy.`,
+            }
+          : {}),
       });
     }
 
@@ -2072,6 +2084,75 @@ export async function handleWithdrawal(req, res) {
         reference: reservation.reference,
       },
     );
+  }
+
+  if (Number(amount) >= HIGH_VALUE_WITHDRAWAL_THRESHOLD) {
+    const reason = "high_value_withdrawal_manual_review";
+    const diagnostics = {
+      reference: reservation.reference,
+      amount: Number(amount),
+      fee: Number(reservation.fee || 0),
+      threshold: HIGH_VALUE_WITHDRAWAL_THRESHOLD,
+      automaticProviderSubmissionBlocked: true,
+    };
+    await Promise.allSettled([
+      supabase
+        .from("withdrawals")
+        .update({
+          status: "manual_review",
+          provider_status: reason,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("reference", reservation.reference)
+        .eq("status", "pending"),
+      supabase
+        .from("wallet_transactions")
+        .update({
+          status: "manual_review",
+          metadata: {
+            manual_review: true,
+            high_value_review: true,
+            reason,
+            threshold: HIGH_VALUE_WITHDRAWAL_THRESHOLD,
+          },
+          updated_at: new Date().toISOString(),
+        })
+        .eq("reference", reservation.reference)
+        .eq("type", "withdraw"),
+      supabase
+        .from("wallet_operation_idempotency_v2")
+        .update({
+          result: {
+            reference: reservation.reference,
+            amount: reservation.amount,
+            fee: reservation.fee,
+            balance_after: reservation.balance_after,
+            pending_manual_review: true,
+            manual_review: true,
+          },
+        })
+        .eq("operation_type", "withdrawal")
+        .eq("reference", reservation.reference),
+      supabase.rpc("record_financial_manual_review_v2", {
+        p_event_key: `withdrawal-high-value:${key}`,
+        p_operation_type: "withdrawal",
+        p_reference: reservation.reference,
+        p_reason: reason,
+        p_details: diagnostics,
+      }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      pending: true,
+      manualReview: true,
+      status: "manual_review",
+      reference: reservation.reference,
+      amount: reservation.amount,
+      fee: reservation.fee,
+      balanceAfter: reservation.balance_after,
+      message: `Your withdrawal of ₦${Number(amount).toLocaleString()} has been reserved and is under manual review by Plugsy.`,
+    });
   }
 
   const attempt = await callRpc(

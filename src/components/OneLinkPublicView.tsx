@@ -25,6 +25,20 @@ const getSafeUrlSubtitle = (url: string) => {
   }
 };
 
+const formatProductPrice = (price?: number | null, currency?: string) => {
+  if (price === null || price === undefined || !Number.isFinite(Number(price))) return null;
+  const code = (currency || "NGN").toUpperCase();
+  try {
+    return new Intl.NumberFormat(code === "NGN" ? "en-NG" : "en-US", {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: code === "NGN" ? 0 : 2,
+    }).format(Number(price));
+  } catch {
+    return `${code} ${Number(price).toLocaleString()}`;
+  }
+};
+
 export default function OneLinkPublicView({
   profile,
   onMessage,
@@ -222,61 +236,91 @@ export default function OneLinkPublicView({
 
           {projects.length > 0 && (
             <nav aria-label="Featured links" className="mt-7 w-full space-y-3">
-              {projects.map((project) => (
-                <a
-                  key={project.id}
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(
-                    "group flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
-                    visual.buttonSurface,
-                    visual.buttonForeground,
-                    visual.border,
-                  )}
-                  aria-label={`Open ${project.title}`}
-                >
-                  <span
-                    aria-hidden="true"
+              {projects.map((project) => {
+                const isPortfolioCard = project.kind === "portfolio";
+                const cardImage = normalizeExternalUrl(project.imageUrl);
+                return (
+                  <a
+                    key={project.id}
+                    href={project.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className={cn(
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
-                      visual.accentSurface,
-                      visual.accentForeground,
+                      "group flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+                      visual.buttonSurface,
+                      visual.buttonForeground,
                       visual.border,
                     )}
+                    aria-label={`Open ${project.title}`}
                   >
-                    <ExternalLink size={17} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={cn(
-                        "block break-words text-sm font-bold",
-                        visual.buttonForeground,
-                      )}
-                    >
-                      {project.title}
-                    </span>
-                    {project.description && (
-                      <span
+                    {cardImage ? (
+                      <img
+                        src={cardImage}
+                        alt=""
+                        aria-hidden="true"
                         className={cn(
-                          "mt-1 block break-words text-xs leading-5",
-                          visual.secondaryForeground,
+                          "h-12 w-12 shrink-0 border object-cover",
+                          isPortfolioCard ? "rounded-full" : "rounded-xl",
+                          visual.border,
+                        )}
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
+                          visual.accentSurface,
+                          visual.accentForeground,
+                          visual.border,
                         )}
                       >
-                        {project.description}
+                        <ExternalLink size={17} />
                       </span>
                     )}
-                  </span>
-                  <ChevronRight
-                    aria-hidden="true"
-                    size={18}
-                    className={cn(
-                      "shrink-0 opacity-70 transition group-hover:opacity-100",
-                      visual.iconForeground,
-                    )}
-                  />
-                </a>
-              ))}
+                    <span className="min-w-0 flex-1">
+                      {isPortfolioCard && (
+                        <span
+                          className={cn(
+                            "mb-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                            visual.accentSurface,
+                            visual.accentForeground,
+                            visual.border,
+                          )}
+                        >
+                          Portfolio
+                        </span>
+                      )}
+                      <span
+                        className={cn(
+                          "block break-words text-sm font-bold",
+                          visual.buttonForeground,
+                        )}
+                      >
+                        {project.title}
+                      </span>
+                      {project.description && (
+                        <span
+                          className={cn(
+                            "mt-1 block break-words text-xs leading-5",
+                            visual.secondaryForeground,
+                          )}
+                        >
+                          {project.description}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      size={18}
+                      className={cn(
+                        "shrink-0 opacity-70 transition group-hover:opacity-100",
+                        visual.iconForeground,
+                      )}
+                    />
+                  </a>
+                );
+              })}
             </nav>
           )}
 
@@ -287,13 +331,84 @@ export default function OneLinkPublicView({
                 <h2 className={cn("text-xs font-black uppercase tracking-[0.18em]", visual.cardForeground)}>Products</h2>
               </div>
               <div className="space-y-3">
-                {products.map((product) => (
-                  <a key={product.id} href={product.url} target="_blank" rel="noopener noreferrer" className={cn("group flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-current", visual.buttonSurface, visual.buttonForeground, visual.border)}>
-                    <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border", visual.accentSurface, visual.accentForeground, visual.border)}><ShoppingBag size={17} /></span>
-                    <span className="min-w-0 flex-1"><span className={cn("block break-words text-sm font-bold", visual.buttonForeground)}>{product.title}</span>{product.description && <span className={cn("mt-1 block break-words text-xs leading-5", visual.secondaryForeground)}>{product.description}</span>}</span>
-                    <ChevronRight aria-hidden="true" size={18} className={cn("shrink-0 opacity-70 transition group-hover:opacity-100", visual.iconForeground)} />
-                  </a>
-                ))}
+                {products.map((product) => {
+                  const coverImage = normalizeExternalUrl(product.imageUrl);
+                  const formattedPrice = formatProductPrice(product.price, product.currency);
+                  return (
+                    <a
+                      key={product.id}
+                      href={product.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cn(
+                        "group block w-full overflow-hidden rounded-2xl border transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-current",
+                        visual.buttonSurface,
+                        visual.buttonForeground,
+                        visual.border,
+                      )}
+                    >
+                      {coverImage && (
+                        <div className="aspect-[16/9] w-full overflow-hidden border-b border-inherit bg-black/20">
+                          <img
+                            src={coverImage}
+                            alt={product.title}
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                      )}
+                      <div className="flex flex-col gap-3 p-3.5 sm:p-4">
+                        <div className="flex items-start gap-3">
+                          {!coverImage && (
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border",
+                                visual.accentSurface,
+                                visual.accentForeground,
+                                visual.border,
+                              )}
+                            >
+                              <ShoppingBag size={17} />
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <span className={cn("block break-words text-sm font-bold", visual.buttonForeground)}>
+                              {product.title}
+                            </span>
+                            {product.description && (
+                              <span className={cn("mt-1 block break-words text-xs leading-5", visual.secondaryForeground)}>
+                                {product.description}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          {formattedPrice ? (
+                            <span className={cn("text-sm font-black tracking-tight", visual.buttonForeground)}>
+                              {formattedPrice}
+                            </span>
+                          ) : (
+                            <span className={cn("text-xs font-medium", visual.secondaryForeground)}>
+                              {getSafeUrlSubtitle(product.url)}
+                            </span>
+                          )}
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition group-hover:brightness-110",
+                              visual.accentSurface,
+                              visual.accentForeground,
+                              visual.border,
+                            )}
+                          >
+                            View product
+                            <ChevronRight aria-hidden="true" size={14} />
+                          </span>
+                        </div>
+                      </div>
+                    </a>
+                  );
+                })}
               </div>
             </section>
           )}

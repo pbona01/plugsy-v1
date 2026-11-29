@@ -786,7 +786,7 @@ export default function Marketplace() {
                   />
                 </div>
               )}
-              <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+              <div className="mt-7 grid grid-cols-1 min-[360px]:grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                 {(mode === "following" ? followingLoading : loadingListings) ? (
                   Array.from({ length: 6 }).map((_, index) => (
                     <div

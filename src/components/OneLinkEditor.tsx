@@ -5,6 +5,7 @@ import React, {
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@clerk/clerk-react";
 import { useTheme } from "../lib/ThemeContext";
 import {
   ArrowDown,
@@ -152,6 +153,9 @@ const toDraft = (profile: OneLinkProfile): OneLinkDraft => ({
     projects: profile.settings.projects.map((project) => ({
       ...project,
     })),
+    products: profile.settings.products.map((product) => ({
+      ...product,
+    })),
   },
 });
 
@@ -190,6 +194,7 @@ export default function OneLinkEditor({
   onUploadImage,
 }: OneLinkEditorProps) {
   const navigate = useNavigate();
+  const { getToken } = useAuth();
   const { theme: appTheme } = useTheme();
   const [activeSection, setActiveSection] =
     useState<SectionId>("page");
@@ -705,6 +710,78 @@ export default function OneLinkEditor({
         product.id === id ? { ...product, ...patch } : product,
       ),
     }));
+  };
+
+  const lastResolvedCardRef = useRef<Record<string, string>>({});
+
+  const formatEditorPrice = (price?: number | null, currency?: string) => {
+    if (price === null || price === undefined || !Number.isFinite(Number(price))) return null;
+    const code = (currency || "NGN").toUpperCase();
+    try {
+      return new Intl.NumberFormat(code === "NGN" ? "en-NG" : "en-US", {
+        style: "currency",
+        currency: code,
+        maximumFractionDigits: code === "NGN" ? 0 : 2,
+      }).format(Number(price));
+    } catch {
+      return `${code} ${Number(price).toLocaleString()}`;
+    }
+  };
+
+  const fetchPlugsyCard = async (id: string, url: string, target: "product" | "project") => {
+    const normalized = normalizeExternalUrl(url);
+    if (!normalized) return;
+    const cacheKey = `${target}:${id}`;
+    if (lastResolvedCardRef.current[cacheKey] === normalized) return;
+    try {
+      const token = await getToken();
+      const response = await fetch("/api/onelink?action=resolve-card", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token || ""}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ url: normalized }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        if (response.status === 404 || result?.code === "ONELINK_ITEM_NOT_OWNED") {
+          toast.error(result?.message || "You can only add your own Plugsy items.");
+        }
+        return;
+      }
+      const card = result.card;
+      if (target === "product" && card.kind !== "product") {
+        toast.error("Paste a Plugsy Marketplace product link here.");
+        return;
+      }
+      if (target === "project" && card.kind !== "portfolio") {
+        return;
+      }
+      lastResolvedCardRef.current[cacheKey] = normalized;
+      if (target === "product") {
+        updateProduct(id, {
+          url: normalized,
+          title: card.title,
+          description: card.description,
+          kind: "product",
+          imageUrl: card.imageUrl || undefined,
+          price: card.price ?? null,
+          currency: card.currency || "NGN",
+        });
+      } else {
+        updateProject(id, {
+          url: normalized,
+          title: card.title,
+          description: card.description,
+          kind: "portfolio",
+          imageUrl: card.imageUrl || undefined,
+        });
+      }
+      toast.success(card.kind === "portfolio" ? "Portfolio card added." : "Product details added.");
+    } catch {
+      /* Normal links stay editable without a Plugsy card. */
+    }
   };
 
   return (
@@ -1359,6 +1436,16 @@ export default function OneLinkEditor({
                             }
                           />
                         </div>
+                        {project.kind === "portfolio" && (
+                          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/25 p-2.5">
+                            {project.imageUrl && (
+                              <img src={project.imageUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                            )}
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                              Plugsy Portfolio Card
+                            </span>
+                          </div>
+                        )}
                         <input
                           value={project.title}
                           onChange={(event) =>
@@ -1399,9 +1486,14 @@ export default function OneLinkEditor({
                               url: event.target.value,
                             })
                           }
+                          onPaste={(event) => {
+                            const pasted = event.clipboardData?.getData("text");
+                            if (pasted) window.setTimeout(() => void fetchPlugsyCard(project.id, pasted, "project"), 0);
+                          }}
+                          onBlur={(event) => void fetchPlugsyCard(project.id, event.target.value, "project")}
                           maxLength={ONE_LINK_LIMITS.url}
                           aria-label="Featured link URL"
-                          placeholder="https://example.com/project"
+                          placeholder="https://example.com/project or https://plugsy.ng/vp/..."
                           className="w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm outline-none focus:border-white/30"
                         />
                       </div>
@@ -1416,7 +1508,7 @@ export default function OneLinkEditor({
                   <button type="button" disabled={draft.settings.products.length >= ONE_LINK_LIMITS.products} onClick={() => updateSettings((settings) => ({ ...settings, products: [...settings.products, { id: createOneLinkItemId("product"), title: "", description: "", url: "", enabled: true }] }))} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"><Plus aria-hidden="true" size={14} />Add</button>
                 </div>
                 <p className="text-xs leading-5 text-white/50">Nothing is added automatically. Paste a marketplace URL or a private product link that you intentionally want visitors to open.</p>
-                {draft.settings.products.length === 0 ? <EmptyState text="Add only the products you want visible on this One Link." /> : <div className="space-y-3">{draft.settings.products.map((product, index) => <div key={product.id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between gap-3"><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={product.enabled} onChange={(event) => updateProduct(product.id, { enabled: event.target.checked })} className="h-4 w-4 accent-red-500" />Enabled</label><ItemActions index={index} length={draft.settings.products.length} onMove={(direction) => updateSettings((settings) => ({ ...settings, products: moveItem(settings.products, index, direction) }))} onDelete={() => updateSettings((settings) => ({ ...settings, products: settings.products.filter((entry) => entry.id !== product.id) }))} /></div><input value={product.title} onChange={(event) => updateProduct(product.id, { title: event.target.value })} maxLength={ONE_LINK_LIMITS.featuredTitle} aria-label="Product title" placeholder="Product name" className="w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm outline-none focus:border-white/30" /><textarea value={product.description} onChange={(event) => updateProduct(product.id, { description: event.target.value })} maxLength={ONE_LINK_LIMITS.featuredDescription} aria-label="Product description" placeholder="Short description (optional)" rows={2} className="w-full resize-none rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm outline-none focus:border-white/30" /><input type="url" value={product.url} onChange={(event) => updateProduct(product.id, { url: event.target.value })} maxLength={ONE_LINK_LIMITS.url} aria-label="Product link" placeholder="https://plugsy.ng/..." className="w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm outline-none focus:border-white/30" /></div>)}</div>}
+                {draft.settings.products.length === 0 ? <EmptyState text="Paste your Plugsy product link to add a rich product card." /> : <div className="space-y-3">{draft.settings.products.map((product, index) => <div key={product.id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4"><div className="flex items-center justify-between gap-3"><label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={product.enabled} onChange={(event) => updateProduct(product.id, { enabled: event.target.checked })} className="h-4 w-4 accent-red-500" />Enabled</label><ItemActions index={index} length={draft.settings.products.length} onMove={(direction) => updateSettings((settings) => ({ ...settings, products: moveItem(settings.products, index, direction) }))} onDelete={() => updateSettings((settings) => ({ ...settings, products: settings.products.filter((entry) => entry.id !== product.id) }))} /></div>{product.imageUrl && <img src={product.imageUrl} alt="" className="h-28 w-full rounded-xl object-cover" />}{formatEditorPrice(product.price, product.currency) && <div className="inline-flex items-center rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-xs font-bold text-emerald-300">{formatEditorPrice(product.price, product.currency)}</div>}<input value={product.title} onChange={(event) => updateProduct(product.id, { title: event.target.value })} maxLength={ONE_LINK_LIMITS.featuredTitle} aria-label="Product title" placeholder="Product name" className="w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm outline-none focus:border-white/30" /><textarea value={product.description} onChange={(event) => updateProduct(product.id, { description: event.target.value })} maxLength={ONE_LINK_LIMITS.featuredDescription} aria-label="Product description" placeholder="Short description (optional)" rows={2} className="w-full resize-none rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm outline-none focus:border-white/30" /><input type="url" value={product.url} onChange={(event) => updateProduct(product.id, { url: event.target.value })} onPaste={(event) => { const pasted = event.clipboardData?.getData("text"); if (pasted) window.setTimeout(() => void fetchPlugsyCard(product.id, pasted, "product"), 0); }} onBlur={(event) => void fetchPlugsyCard(product.id, event.target.value, "product")} maxLength={ONE_LINK_LIMITS.url} aria-label="Product link" placeholder="Paste your Plugsy Marketplace product link" className="w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm outline-none focus:border-white/30" /></div>)}</div>}
               </div>
             </div>
           )}

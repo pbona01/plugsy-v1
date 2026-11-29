@@ -208,6 +208,8 @@ export interface OneLinkProject {
   enabled: boolean;
   icon?: string;
   invalid?: boolean;
+  kind?: 'product' | 'portfolio';
+  imageUrl?: string;
 }
 
 export interface OneLinkProduct {
@@ -216,6 +218,10 @@ export interface OneLinkProduct {
   description: string;
   url: string;
   enabled: boolean;
+  kind?: 'product' | 'portfolio';
+  imageUrl?: string;
+  price?: number | null;
+  currency?: string;
 }
 
 export interface OneLinkSettings {

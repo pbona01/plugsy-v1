@@ -203,7 +203,7 @@ export default function Admin() {
   
   const [activeTab, setActiveTab] = useState(tabParam && tabParam !== 'pending' ? tabParam : 'overview');
   const activeTabRef = useRef(activeTab);
-  const [withdrawalSubTab, setWithdrawalSubTab] = useState<'pending' | 'history'>('pending');
+  const [withdrawalSubTab, setWithdrawalSubTab] = useState<'manual_review' | 'pending' | 'history'>('manual_review');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -1222,6 +1222,7 @@ export default function Admin() {
     { id: 'orders', icon: CreditCard, label: 'Orders' },
     { id: 'medals', icon: Award, label: 'Medals' },
     { id: 'financial', icon: DollarSign, label: 'Financials' },
+    { id: 'withdrawals', icon: CreditCard, label: 'Withdrawals' },
     { id: 'communities', icon: Globe, label: 'Communities' },
     { id: 'chats', icon: MessageSquare, label: 'Support Chats' },
     { id: 'plans', icon: Stars, label: 'Plans/Pricing' },
@@ -1348,7 +1349,7 @@ export default function Admin() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 md:p-12 overflow-x-hidden pt-12">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-12 overflow-x-hidden pt-6 md:pt-12">
         <div className="flex justify-end mb-8">
            <div className="px-4 py-2 bg-brand-text/5 border border-brand-border rounded-full flex items-center gap-3">
               <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-[pulse_1.5s_infinite]" />
@@ -1366,7 +1367,7 @@ export default function Admin() {
             {activeTab === 'overview' && (
               <div className="space-y-12">
                 <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                  <div><h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Analytics</h2><p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Verified business performance</p></div>
+                  <div><h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Analytics</h2><p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Verified business performance</p></div>
                   <div className="flex items-center gap-1 rounded-2xl border border-brand-border bg-brand-surface p-1" aria-label="Analytics period">
                     {[['day','Today'],['7d','7 days'],['30d','30 days'],['12m','2026 YTD']].map(([value, label]) => <button key={value} onClick={() => setAnalyticsRange(value as typeof analyticsRange)} className={cn("rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wider transition-all", analyticsRange === value ? "bg-brand-accent text-white shadow-lg" : "text-brand-text-secondary hover:text-brand-text")}>{value === '12m' ? `${new Date().getFullYear()} YTD` : label}</button>)}
                   </div>
@@ -1532,7 +1533,7 @@ export default function Admin() {
             {activeTab === 'onelinks' && (
               <div className="space-y-8">
                 <header className="flex flex-wrap items-center justify-between gap-4">
-                  <div><h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">One Links</h2><p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">{publishedOneLinks.length} published pages {oneLinksUpdatedAt ? `· updated ${new Date(oneLinksUpdatedAt).toLocaleString()}` : ''}</p>{oneLinksError && <p className="text-xs text-orange-500 mt-2">{oneLinksError}</p>}</div>
+                  <div><h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">One Links</h2><p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">{publishedOneLinks.length} published pages {oneLinksUpdatedAt ? `· updated ${new Date(oneLinksUpdatedAt).toLocaleString()}` : ''}</p>{oneLinksError && <p className="text-xs text-orange-500 mt-2">{oneLinksError}</p>}</div>
                   <div className="flex gap-3"><input aria-label="Search published One Links" value={oneLinksSearch} onChange={(event) => setOneLinksSearch(event.target.value)} placeholder="Search owner or username" className="h-10 px-4 rounded-xl bg-brand-surface border border-brand-border text-sm" /><button onClick={() => void loadPublishedOneLinks()} disabled={oneLinksLoading} className="btn-primary h-10 px-4 flex items-center gap-2"><RefreshCw size={14} /> Refresh</button></div>
                 </header>
                 {oneLinksLoading && publishedOneLinks.length === 0 ? <div className="card-premium p-16 text-center"><Loader2 className="animate-spin mx-auto" /></div> : oneLinksError && publishedOneLinks.length === 0 ? <div className="card-premium p-16 text-center text-red-500">{oneLinksError}</div> : visibleOneLinks.length === 0 ? <div className="card-premium p-16 text-center text-brand-text-secondary">No published One Links found.</div> : <div className="grid gap-4">{visibleOneLinks.map((entry) => <div key={`${entry.ownerClerkId || entry.username}`} className="card-premium p-5 flex flex-wrap items-center justify-between gap-4"><div><p className="font-black">{entry.ownerName} <span className="text-[9px] uppercase text-brand-accent ml-2">{entry.publicationSource}</span></p><p className="text-xs text-brand-text-secondary">{entry.ownerEmail || 'No email'} · @{entry.username}</p></div><div className="flex gap-2"><button onClick={() => navigator.clipboard?.writeText(entry.publicUrl)} className="h-9 px-3 rounded-lg border border-brand-border text-xs">Copy Link</button><a href={entry.publicUrl} target="_blank" rel="noopener noreferrer" className="h-9 px-3 rounded-lg bg-brand-accent text-white text-xs flex items-center">Open Live Link</a></div></div>)}</div>}
@@ -1558,7 +1559,7 @@ export default function Admin() {
                   <>
                 <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                   <div>
-                    <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Users</h2>
+                    <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Users</h2>
                     <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Platform Population Control</p>
                   </div>
                   <div className="flex flex-wrap gap-4">
@@ -1778,7 +1779,7 @@ export default function Admin() {
               <div className="space-y-8">
                 <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
                   <div>
-                    <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">All Orders</h2>
+                    <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">All Orders</h2>
                     <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">All Recorded Order Transmissions</p>
                   </div>
                 </header>
@@ -1882,7 +1883,7 @@ export default function Admin() {
               <div className="space-y-8">
                 <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
                   <div>
-                    <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Medal Orders</h2>
+                    <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Medal Orders</h2>
                     <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Tracking users with premium status</p>
                   </div>
                   <div className="flex gap-4">
@@ -1985,7 +1986,7 @@ export default function Admin() {
               <div className="space-y-12">
                 <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                   <div>
-                    <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Communities</h2>
+                    <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Communities</h2>
                     <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Global Group & Channel Audit</p>
                   </div>
                   <Link to="/admin/chats?type=group" className="h-14 px-8 rounded-2xl bg-brand-accent text-white font-black uppercase tracking-widest text-[10px] flex items-center gap-3 hover:scale-105 transition-all shadow-lg shadow-brand-accent/20">
@@ -2059,7 +2060,7 @@ export default function Admin() {
                   <>
                 <header className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                   <div>
-                    <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Support</h2>
+                    <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Support</h2>
                     <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Real-time Transmission Audit</p>
                   </div>
                   <Link to="/admin/chats" className="h-14 px-8 rounded-2xl bg-brand-accent text-white font-black uppercase tracking-widest text-[10px] flex items-center gap-3 hover:scale-105 transition-all shadow-lg shadow-brand-accent/20">
@@ -2163,7 +2164,7 @@ export default function Admin() {
                   <>
                 <header className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Plans</h2>
+                    <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Plans</h2>
                     <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Global Product Registry</p>
                   </div>
                   <LiquidGlass button chromaticAberration={2} onClick={handleCreatePlan} className="btn-primary h-14 px-8 text-xs flex items-center gap-2">
@@ -2190,7 +2191,7 @@ export default function Admin() {
             {activeTab === 'subscriptions' && (
               <div className="space-y-12">
                 <header>
-                  <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Marketplace Premium</h2>
+                  <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Marketplace Premium</h2>
                   <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Trials, paid plans, renewals and expiry monitoring</p>
                 </header>
                 {adminSubscriptionMetrics && (
@@ -2505,10 +2506,10 @@ export default function Admin() {
 
 
 
-            {false && (
+            {activeTab === 'withdrawals' && (
               <div className="space-y-8">
                 {fetchErrors['withdrawals'] ? (
-                  <div className="card-premium p-20 text-center flex flex-col items-center justify-center gap-6">
+                  <div className="card-premium p-8 sm:p-20 text-center flex flex-col items-center justify-center gap-6">
                     <AlertCircle size={48} className="text-red-500" />
                     <p className="font-black uppercase tracking-widest text-sm text-brand-text">Transaction Node Unreachable</p>
                     <LiquidGlass button chromaticAberration={2} onClick={fetchAll} className="btn-primary h-12 px-8 flex items-center gap-2">
@@ -2518,72 +2519,116 @@ export default function Admin() {
                 ) : (
                   <>
                 <header>
-                  <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Withdrawals</h2>
-                  <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Financial Requests</p>
+                  <h2 className="text-2xl sm:text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Withdrawals</h2>
+                  <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Financial Requests &amp; High-Value Review</p>
                 </header>
 
-                <div className="flex gap-2 p-1 border border-brand-border bg-brand-surface rounded-xl overflow-x-auto w-fit">
+                <div className="flex flex-wrap gap-2 p-1 border border-brand-border bg-brand-surface rounded-xl w-full sm:w-fit">
+                  <button
+                    onClick={() => setWithdrawalSubTab('manual_review')}
+                    className={`px-4 sm:px-6 py-2.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${withdrawalSubTab === 'manual_review' ? 'bg-amber-500 text-black shadow-sm' : 'text-brand-text-secondary hover:text-brand-text'}`}
+                  >High-Value / Manual Review</button>
                   <button 
                     onClick={() => setWithdrawalSubTab('pending')}
-                    className={`px-8 py-3 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${withdrawalSubTab === 'pending' ? 'bg-brand-text text-brand-surface shadow-sm' : 'text-brand-text-secondary hover:text-brand-text'}`}
-                  >Pending withdrawals</button>
+                    className={`px-4 sm:px-6 py-2.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${withdrawalSubTab === 'pending' ? 'bg-brand-text text-brand-surface shadow-sm' : 'text-brand-text-secondary hover:text-brand-text'}`}
+                  >Pending</button>
                   <button 
                     onClick={() => setWithdrawalSubTab('history')}
-                    className={`px-8 py-3 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${withdrawalSubTab === 'history' ? 'bg-brand-text text-brand-surface shadow-sm' : 'text-brand-text-secondary hover:text-brand-text'}`}
+                    className={`px-4 sm:px-6 py-2.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${withdrawalSubTab === 'history' ? 'bg-brand-text text-brand-surface shadow-sm' : 'text-brand-text-secondary hover:text-brand-text'}`}
                   >History</button>
                 </div>
 
                 <div className="overflow-x-auto rounded-[2rem] border border-brand-border bg-brand-surface shadow-xl">
-                  <table className="w-full text-left">
+                  <table className="w-full min-w-[720px] text-left">
                     <thead className="border-b border-brand-border bg-brand-text/5 text-brand-text-secondary">
                       <tr className="text-[10px] font-black uppercase tracking-widest">
-                        <th className="p-6">User</th>
-                        <th className="p-6">Amount</th>
-                        <th className="p-6">Bank Name</th>
-                        <th className="p-6">Account Number</th>
-                        <th className="p-6">Account Name</th>
-                        <th className="p-6">Status</th>
-                        {withdrawalSubTab === 'pending' && <th className="p-6 text-right">Provider Status</th>}
+                        <th className="p-4 sm:p-6">User</th>
+                        <th className="p-4 sm:p-6">Amount</th>
+                        <th className="p-4 sm:p-6">Bank Name</th>
+                        <th className="p-4 sm:p-6">Account Number</th>
+                        <th className="p-4 sm:p-6">Account Name</th>
+                        <th className="p-4 sm:p-6">Status</th>
+                        {withdrawalSubTab !== 'history' && <th className="p-4 sm:p-6 text-right">Review / Reference</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-brand-border">
-                      {safeArray(withdrawals).filter(w => withdrawalSubTab === 'pending' ? w.status === 'pending' : w.status !== 'pending').length === 0 ? (
-                        <tr>
-                          <td colSpan={withdrawalSubTab === 'pending' ? 7 : 6} className="p-20 text-center text-brand-text-secondary uppercase font-black tracking-widest text-sm">No withdrawals found</td>
-                        </tr>
-                      ) : safeArray(withdrawals).filter(w => withdrawalSubTab === 'pending' ? w.status === 'pending' : w.status !== 'pending').sort((a,b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()).map(w => (
-                         <tr key={w.id}>
-                           <td className="p-6">
-                              <div className="font-bold text-sm">{w.user_name || w.user_email || 'N/A'}</div>
-                              <div className="text-[10px] text-brand-text-secondary mt-1">{w.user_email}</div>
-                              <div className="text-[10px] text-brand-text-secondary mt-1">{formatDate(w.created_at)}</div>
-                           </td>
-                           <td className="p-6 font-black text-green-500">₦{Number(w.amount || 0).toLocaleString()}</td>
-                           <td className="p-6 text-xs font-mono">{w.bank_name || 'N/A'}</td>
-                           <td className="p-6 text-xs font-mono">{w.account_number || 'N/A'}</td>
-                           <td className="p-6 text-xs font-mono">{w.account_name || 'N/A'}</td>
-                           <td className="p-6">
-                            <span className={`px-3 py-1 rounded-full text-[9px] uppercase font-black tracking-widest ${w.status === 'pending' ? 'bg-orange-500/10 text-orange-500' : 'bg-green-500/10 text-green-500'}`}>
-                              {w.status}
-                            </span>
-                           </td>
-                           {withdrawalSubTab === 'pending' && (
-                              <td className="p-6 text-right">
-                                <div className="inline-flex max-w-xs flex-col items-end gap-1 text-[10px] font-bold uppercase tracking-wider text-brand-text-secondary">
-                                  <span>
-                                    {String(w.provider_status || '').toLowerCase().includes('ambiguous') ||
-                                    String(w.provider_status || '').toLowerCase().includes('unknown')
-                                      ? 'Manual review required'
-                                      : 'Awaiting provider confirmation'}
+                      {(() => {
+                        const isManualReviewRow = (w: any) =>
+                          w.status === 'manual_review' ||
+                          (w.status === 'pending' && Number(w.amount || 0) >= 2_000_000) ||
+                          String(w.provider_status || '').toLowerCase().includes('manual_review') ||
+                          String(w.provider_status || '').toLowerCase().includes('ambiguous') ||
+                          String(w.provider_status || '').toLowerCase().includes('unknown');
+                        const filtered = safeArray(withdrawals).filter((w) => {
+                          if (withdrawalSubTab === 'manual_review') return isManualReviewRow(w);
+                          if (withdrawalSubTab === 'pending') return w.status === 'pending' && !isManualReviewRow(w);
+                          return w.status !== 'pending' && w.status !== 'manual_review';
+                        });
+                        if (filtered.length === 0) {
+                          return (
+                            <tr>
+                              <td colSpan={withdrawalSubTab !== 'history' ? 7 : 6} className="p-12 sm:p-20 text-center text-brand-text-secondary uppercase font-black tracking-widest text-sm">No withdrawals found</td>
+                            </tr>
+                          );
+                        }
+                        return filtered
+                          .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+                          .map((w) => {
+                            const highValue = Number(w.amount || 0) >= 2_000_000;
+                            const manualReview = isManualReviewRow(w);
+                            return (
+                              <tr key={w.id}>
+                                <td className="p-4 sm:p-6">
+                                  <div className="font-bold text-sm">{w.user_name || w.user_email || 'N/A'}</div>
+                                  <div className="text-[10px] text-brand-text-secondary mt-1">{w.user_email}</div>
+                                  <div className="text-[10px] text-brand-text-secondary mt-1">{formatDate(w.created_at)}</div>
+                                </td>
+                                <td className="p-4 sm:p-6 font-black text-green-500 whitespace-nowrap">
+                                  ₦{Number(w.amount || 0).toLocaleString()}
+                                  {highValue && (
+                                    <span className="mt-1 block text-[9px] font-black uppercase tracking-wider text-amber-400">
+                                      High-value (&ge; ₦2M)
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="p-4 sm:p-6 text-xs font-mono">{w.bank_name || 'N/A'}</td>
+                                <td className="p-4 sm:p-6 text-xs font-mono">{w.account_number || 'N/A'}</td>
+                                <td className="p-4 sm:p-6 text-xs font-mono">{w.account_name || 'N/A'}</td>
+                                <td className="p-4 sm:p-6">
+                                  <span
+                                    className={`inline-block px-3 py-1 rounded-full text-[9px] uppercase font-black tracking-widest whitespace-nowrap ${
+                                      manualReview
+                                        ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                        : w.status === 'pending'
+                                          ? 'bg-orange-500/10 text-orange-500'
+                                          : w.status === 'failed'
+                                            ? 'bg-red-500/10 text-red-500'
+                                            : 'bg-green-500/10 text-green-500'
+                                    }`}
+                                  >
+                                    {manualReview ? 'manual_review' : w.status}
                                   </span>
-                                  <span className="font-mono normal-case tracking-normal">
-                                    {w.reference || 'Reference unavailable'}
-                                  </span>
-                                </div>
-                            </td>
-                            )}
-                         </tr>
-                      ))}
+                                </td>
+                                {withdrawalSubTab !== 'history' && (
+                                  <td className="p-4 sm:p-6 text-right">
+                                    <div className="inline-flex max-w-xs flex-col items-end gap-1 text-[10px] font-bold uppercase tracking-wider text-brand-text-secondary">
+                                      <span className={manualReview ? 'text-amber-400' : ''}>
+                                        {highValue
+                                          ? 'Held for Plugsy manual review'
+                                          : manualReview
+                                            ? 'Manual review required'
+                                            : 'Awaiting provider confirmation'}
+                                      </span>
+                                      <span className="font-mono normal-case tracking-normal break-all">
+                                        {w.reference || 'Reference unavailable'}
+                                      </span>
+                                    </div>
+                                  </td>
+                                )}
+                              </tr>
+                            );
+                          });
+                      })()}
                     </tbody>
                   </table>
                 </div>
@@ -2605,7 +2650,7 @@ export default function Admin() {
                 ) : (
                   <>
                 <header>
-                  <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Protocol</h2>
+                  <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Protocol</h2>
                   <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Global Variable Adjustment</p>
                 </header>
 
@@ -2685,7 +2730,7 @@ export default function Admin() {
             {activeTab === 'broadcast' && (
               <div className="space-y-8">
                 <header>
-                  <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2">Broadcast</h2>
+                  <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tighter break-words mb-2">Broadcast</h2>
                   <p className="text-brand-text-secondary font-bold uppercase tracking-widest text-xs">Reach all or specific users via Email</p>
                 </header>
 

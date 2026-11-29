@@ -7,7 +7,7 @@ export default function Footer() {
   const { isSignedIn } = useAuth();
 
   return (
-    <footer className="border-t border-brand-border bg-brand-surface pt-16 md:pt-24 pb-8 md:pb-12">
+    <footer className="border-t border-brand-border bg-brand-surface pt-16 md:pt-24 pb-[max(6.5rem,calc(5.5rem+env(safe-area-inset-bottom)))] md:pb-12">
       <div className="max-w-7xl mx-auto px-4 lg:px-8">
         <div className="flex flex-col items-center text-center">
           <Link

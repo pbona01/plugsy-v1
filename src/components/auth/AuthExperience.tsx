@@ -47,20 +47,20 @@ export const plugsyAuthAppearance = {
     fontFamily: 'var(--font-sans)',
   },
   elements: {
-    rootBox: 'w-full min-w-0 max-w-full',
-    cardBox: 'w-full min-w-0 max-w-full !shadow-none',
-    card: 'w-full min-w-0 max-w-full !gap-4 !rounded-none !bg-transparent !p-0 !shadow-none',
+    rootBox: '!w-full !min-w-0 !max-w-full',
+    cardBox: '!w-full !min-w-0 !max-w-full !shadow-none',
+    card: '!w-full !min-w-0 !max-w-full !gap-4 !rounded-none !bg-transparent !p-0 !shadow-none',
     header: 'hidden',
     headerTitle: 'hidden',
     headerSubtitle: 'hidden',
-    main: '!gap-4',
-    socialButtons: 'gap-2',
-    socialButtonsBlockButton: 'min-h-12 rounded-2xl border border-brand-border bg-brand-surface/80 px-4 text-brand-text shadow-none backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-brand-accent/45 hover:bg-brand-surface focus-visible:ring-2 focus-visible:ring-brand-accent/40',
+    main: '!w-full !min-w-0 !gap-4',
+    socialButtons: '!w-full !min-w-0 gap-2',
+    socialButtonsBlockButton: '!w-full !min-w-0 min-h-12 rounded-2xl border border-brand-border bg-brand-surface/80 px-4 text-brand-text shadow-none backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-brand-accent/45 hover:bg-brand-surface focus-visible:ring-2 focus-visible:ring-brand-accent/40',
     socialButtonsBlockButtonText: 'text-sm font-bold',
     dividerRow: 'my-1',
     dividerLine: 'bg-brand-border',
     dividerText: 'px-3 text-[11px] font-semibold text-brand-text-secondary',
-    form: 'gap-3',
+    form: '!w-full !min-w-0 gap-3',
     formFieldRow: '!flex !min-w-0 !flex-col gap-3 sm:!grid sm:!grid-cols-2',
     formField: 'min-w-0 max-w-full',
     formFieldLabel: 'mb-1 text-[12px] font-bold text-brand-text-secondary',
@@ -162,7 +162,7 @@ export function AuthExperience({ mode, children, switchHref }: AuthExperiencePro
               <p className="mt-4 max-w-md text-[15px] leading-6 text-slate-600 dark:text-white/58">{content.description}</p>
             </header>
 
-            <div className="mt-6 min-w-0 max-w-full overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/72 p-3 shadow-[0_18px_45px_rgba(38,61,102,.14)] backdrop-blur-2xl min-[360px]:p-4 sm:mt-7 sm:rounded-[1.75rem] sm:p-6 sm:shadow-[0_24px_70px_rgba(38,61,102,.16)] dark:border-white/[.1] dark:bg-[#0b1019]/88 dark:shadow-[0_24px_60px_rgba(0,0,0,.32)]">
+            <div className="auth-clerk-shell mt-6 min-w-0 max-w-full overflow-hidden rounded-[1.5rem] border border-white/70 bg-white/72 p-3 shadow-[0_18px_45px_rgba(38,61,102,.14)] backdrop-blur-2xl min-[360px]:p-4 sm:mt-7 sm:rounded-[1.75rem] sm:p-6 sm:shadow-[0_24px_70px_rgba(38,61,102,.16)] dark:border-white/[.1] dark:bg-[#0b1019]/88 dark:shadow-[0_24px_60px_rgba(0,0,0,.32)]">
               {children}
             </div>
 

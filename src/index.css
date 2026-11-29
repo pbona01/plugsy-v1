@@ -423,3 +423,13 @@ body.dashboard-modal-open .mobile-global-nav {
 .marketplace-delivery-card > span > span {
   overflow-wrap: anywhere;
 }
+
+.auth-clerk-shell .cl-rootBox,
+.auth-clerk-shell .cl-cardBox,
+.auth-clerk-shell .cl-card,
+.auth-clerk-shell .cl-main,
+.auth-clerk-shell .cl-form {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}

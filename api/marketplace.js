@@ -32,6 +32,34 @@ const idempotencyPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/;
 const automaticallyApproveUploads = () => text(process.env.MARKETPLACE_AUTO_APPROVE_UPLOADS).toLowerCase() !== 'false';
 const marketplaceRulesVersion = "marketplace-rules-v1";
 const verificationConsentVersion = "seller-identity-v2-2026-10-02";
+const SELLER_MILESTONE_DEFINITIONS = [
+  {
+    code: 'sales_10000000',
+    target: 10_000_000,
+    metric: 'sales',
+    label: '₦10,000,000 total sales',
+    reward: 'Plugsy T-shirt + ₦20,000 reward',
+    cashReward: 20_000,
+  },
+  {
+    code: 'sales_50000000',
+    target: 50_000_000,
+    metric: 'sales',
+    label: '₦50,000,000 total sales',
+    reward: 'Plugsy Bronze Award + ₦100,000 reward',
+    cashReward: 100_000,
+  },
+  {
+    code: 'volume_100000000',
+    target: 100_000_000,
+    metric: 'volume',
+    label: '₦100,000,000 total volume',
+    reward: 'Verification + ₦150,000 reward + Silver Medal Award',
+    cashReward: 150_000,
+  },
+];
+const milestoneMetricValue = (milestone, totals) =>
+  milestone.metric === 'volume' ? Number(totals?.grossVolume || 0) : Number(totals?.sellerRevenue || 0);
 const listingFields = "id,seller_id,title,slug,summary,description,category,price,currency,cover_image_url,delivery_label,visibility,status,resale_policy,resale_commission_percent,published_at,created_at,updated_at";
 const ownerListingFields = `${listingFields},delivery_url,private_access_token,terms_version,delivery_asset_id`;
 
@@ -639,26 +667,30 @@ async function sellerWorkspace(req, res) {
   }));
   const allSales = [...safeSales, ...safeGuestSales].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   const totalSalesValue = allSales.reduce((sum, sale) => sum + Number(sale.seller_amount || 0), 0);
-  const milestoneDefinitions = [
-    { code: 'sales_10000', target: 10_000, label: 'First ₦10k in sales' },
-    { code: 'sales_100000', target: 100_000, label: '₦100k in sales' },
-    { code: 'sales_1000000', target: 1_000_000, label: '₦1m in sales' },
-  ];
-  const reachedMilestones = milestoneDefinitions.filter((milestone) => totalSalesValue >= milestone.target);
+  const totalGrossVolume = allSales.reduce((sum, sale) => sum + Number(sale.amount || 0), 0);
+  const sellerTotalsSnapshot = { sellerRevenue: totalSalesValue, grossVolume: totalGrossVolume };
+  const reachedMilestones = SELLER_MILESTONE_DEFINITIONS.filter((milestone) => milestoneMetricValue(milestone, sellerTotalsSnapshot) >= milestone.target);
   const milestoneWrite = reachedMilestones.length
     ? await supabase.from('marketplace_seller_milestones').upsert(
-      reachedMilestones.map((milestone) => ({ seller_id: actor.userId, milestone_code: milestone.code, target_amount: milestone.target })),
+      reachedMilestones.map((milestone) => ({
+        seller_id: actor.userId,
+        milestone_code: milestone.code,
+        target_amount: milestone.target,
+        reward_summary: milestone.reward,
+        cash_reward_amount: milestone.cashReward,
+        fulfilment_status: 'pending_review',
+      })),
       { onConflict: 'seller_id,milestone_code', ignoreDuplicates: true },
     )
     : { error: null };
   // Milestones must never interrupt a seller's workspace while the additive
   // migration is being rolled out.
-  if (milestoneWrite.error && !['42P01', 'PGRST205'].includes(milestoneWrite.error.code)) throw milestoneWrite.error;
+  if (milestoneWrite.error && !['42P01', 'PGRST205', '42703', 'PGRST204'].includes(milestoneWrite.error.code)) throw milestoneWrite.error;
   const [milestoneResult, restrictionResult] = await Promise.all([
-    supabase.from('marketplace_seller_milestones').select('milestone_code,target_amount,reached_at').eq('seller_id', actor.userId).order('target_amount', { ascending: true }),
+    supabase.from('marketplace_seller_milestones').select('milestone_code,target_amount,reward_summary,cash_reward_amount,fulfilment_status,reached_at,fulfilled_at,fulfilment_note').eq('seller_id', actor.userId).order('target_amount', { ascending: true }),
     supabase.from('marketplace_seller_restrictions').select('id,reason,starts_at,expires_at,status').eq('seller_id', actor.userId).eq('status', 'active').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
-  if (milestoneResult.error && !['42P01', 'PGRST205'].includes(milestoneResult.error.code)) throw milestoneResult.error;
+  if (milestoneResult.error && !['42P01', 'PGRST205', '42703', 'PGRST204'].includes(milestoneResult.error.code)) throw milestoneResult.error;
   if (restrictionResult.error && !['42P01', 'PGRST205'].includes(restrictionResult.error.code)) throw restrictionResult.error;
   const sellerListings = (listings || []).filter((listing) => listing.status !== 'archived');
   const relatedProductsPromise = sellerListings.length
@@ -685,7 +717,22 @@ async function sellerWorkspace(req, res) {
   const verificationRetryAvailable = seller?.verification_status === 'pending'
     && ['prembly', 'prembly_widget'].includes(seller?.verification_provider)
     && (!Number.isFinite(pendingSince) || pendingSince <= Date.now() - 5 * 60_000);
-  return res.status(200).json({ success: true, seller: { ...(seller || { verification_status: "unverified", public_selling_enabled: false, total_sales_count: 0, completed_orders_count: 0, upheld_disputes_count: 0 }), ...sellerBilling, contact_preferences: contactPreferencesResult, verification_retry_available: verificationRetryAvailable, trust_score: trustScoreForSeller(seller), marketplace_restriction: restrictionResult.data || null }, listings: listingsWithDeliveries, sales: allSales, milestoneSummary: { totalSalesValue, milestones: milestoneDefinitions.map((milestone) => ({ ...milestone, reached: totalSalesValue >= milestone.target, reachedAt: (milestoneResult.data || []).find((row) => row.milestone_code === milestone.code)?.reached_at || null })), next: milestoneDefinitions.find((milestone) => totalSalesValue < milestone.target) || null } });
+  const milestoneRows = milestoneResult.error ? [] : milestoneResult.data || [];
+  const mappedMilestones = SELLER_MILESTONE_DEFINITIONS.map((milestone) => {
+    const row = milestoneRows.find((entry) => entry.milestone_code === milestone.code);
+    const currentValue = milestoneMetricValue(milestone, sellerTotalsSnapshot);
+    const reached = Boolean(row) || currentValue >= milestone.target;
+    return {
+      ...milestone,
+      currentValue,
+      reached,
+      reachedAt: row?.reached_at || null,
+      fulfilmentStatus: reached ? (row?.fulfilment_status || 'pending_review') : 'locked',
+      fulfilledAt: row?.fulfilled_at || null,
+      fulfilmentNote: row?.fulfilment_note || null,
+    };
+  });
+  return res.status(200).json({ success: true, seller: { ...(seller || { verification_status: "unverified", public_selling_enabled: false, total_sales_count: 0, completed_orders_count: 0, upheld_disputes_count: 0 }), ...sellerBilling, contact_preferences: contactPreferencesResult, verification_retry_available: verificationRetryAvailable, trust_score: trustScoreForSeller(seller), marketplace_restriction: restrictionResult.data || null }, listings: listingsWithDeliveries, sales: allSales, milestoneSummary: { totalSalesValue, totalGrossVolume, milestones: mappedMilestones, next: mappedMilestones.find((milestone) => !milestone.reached) || null } });
 }
 
 async function sellerAdIntegrations(req, res, method) {
@@ -1687,12 +1734,13 @@ async function adminWorkspace(req, res) {
   ]);
   if (results.some((result) => result.error)) throw results.find((result) => result.error).error;
   const sellerIds = (results[1].data || []).map((seller) => seller.user_id).filter(Boolean);
-  const [sellerProfilesResult, allSellerOrdersResult, allGuestSellerOrdersResult, allDisputesResult, restrictionsResult] = await Promise.all([
+  const [sellerProfilesResult, allSellerOrdersResult, allGuestSellerOrdersResult, allDisputesResult, restrictionsResult, sellerMilestonesResult] = await Promise.all([
     sellerIds.length ? supabase.from('profile_directory_v1').select('clerk_id,username,full_name,profile_pic_url,image_url').in('clerk_id', sellerIds) : Promise.resolve({ data: [], error: null }),
     supabase.from('marketplace_orders').select('seller_id,amount,seller_amount,payment_status').eq('payment_status', 'paid').limit(10000),
     supabase.from('marketplace_guest_orders').select('seller_id,amount,seller_amount,payment_status').eq('payment_status', 'paid').limit(10000),
     supabase.from('marketplace_disputes').select('seller_id,status').limit(5000),
     sellerIds.length ? supabase.from('marketplace_seller_restrictions').select('seller_id,id,reason,starts_at,expires_at,status').in('seller_id', sellerIds).eq('status', 'active').gt('expires_at', new Date().toISOString()) : Promise.resolve({ data: [], error: null }),
+    sellerIds.length ? supabase.from('marketplace_seller_milestones').select('seller_id,milestone_code,target_amount,reward_summary,cash_reward_amount,fulfilment_status,reached_at,fulfilled_at,fulfilment_note').in('seller_id', sellerIds) : Promise.resolve({ data: [], error: null }),
   ]);
   if (sellerProfilesResult.error || allSellerOrdersResult.error || allGuestSellerOrdersResult.error || allDisputesResult.error) throw sellerProfilesResult.error || allSellerOrdersResult.error || allGuestSellerOrdersResult.error || allDisputesResult.error;
   const profileBySeller = new Map((sellerProfilesResult.data || []).map((profile) => [profile.clerk_id, profile]));
@@ -1712,9 +1760,29 @@ async function adminWorkspace(req, res) {
     reportTotals.set(report.seller_id, total);
   }
   const restrictionBySeller = new Map((restrictionsResult.error ? [] : restrictionsResult.data || []).map((restriction) => [restriction.seller_id, restriction]));
+  const milestonesBySeller = new Map();
+  for (const row of (sellerMilestonesResult.error ? [] : sellerMilestonesResult.data || [])) {
+    const list = milestonesBySeller.get(row.seller_id) || [];
+    list.push(row);
+    milestonesBySeller.set(row.seller_id, list);
+  }
   const sellers = (results[1].data || []).map((seller) => {
     const profile = profileBySeller.get(seller.user_id);
-    return { ...seller, name: profile?.full_name || profile?.username || 'Plugsy seller', username: profile?.username || null, avatar: profile?.profile_pic_url || profile?.image_url || null, totals: sellerTotals.get(seller.user_id) || { grossVolume: 0, sellerRevenue: 0, paidOrders: 0 }, reports: reportTotals.get(seller.user_id) || { total: 0, open: 0 }, restriction: restrictionBySeller.get(seller.user_id) || null };
+    const totals = sellerTotals.get(seller.user_id) || { grossVolume: 0, sellerRevenue: 0, paidOrders: 0 };
+    const storedRows = milestonesBySeller.get(seller.user_id) || [];
+    const milestones = SELLER_MILESTONE_DEFINITIONS.map((milestone) => {
+      const row = storedRows.find((entry) => entry.milestone_code === milestone.code);
+      const reached = Boolean(row) || milestoneMetricValue(milestone, totals) >= milestone.target;
+      return {
+        ...milestone,
+        reached,
+        reachedAt: row?.reached_at || null,
+        fulfilmentStatus: reached ? (row?.fulfilment_status || 'pending_review') : 'locked',
+        fulfilledAt: row?.fulfilled_at || null,
+        fulfilmentNote: row?.fulfilment_note || null,
+      };
+    });
+    return { ...seller, name: profile?.full_name || profile?.username || 'Plugsy seller', username: profile?.username || null, avatar: profile?.profile_pic_url || profile?.image_url || null, totals, reports: reportTotals.get(seller.user_id) || { total: 0, open: 0 }, restriction: restrictionBySeller.get(seller.user_id) || null, milestones };
   });
   const orders = results[3].data || [];
   const guestOrders = results[4].data || [];
@@ -1950,6 +2018,39 @@ async function adminMutation(req, res, action) {
   if (!actor) return;
   const body = readBody(req);
   let result;
+  if (action === 'fulfill-seller-milestone') {
+    const sellerId = text(body.sellerId);
+    const milestoneCode = text(body.milestoneCode);
+    const note = text(body.note).slice(0, 1000);
+    const def = SELLER_MILESTONE_DEFINITIONS.find((m) => m.code === milestoneCode);
+    if (!/^user_[A-Za-z0-9]+$/.test(sellerId) || !def) {
+      return send(res, 400, 'MILESTONE_FULFIL_INVALID', 'Choose a valid seller and milestone.');
+    }
+    const nowIso = new Date().toISOString();
+    const { data: upserted, error: upsertError } = await supabase
+      .from('marketplace_seller_milestones')
+      .upsert({
+        seller_id: sellerId,
+        milestone_code: def.code,
+        target_amount: def.target,
+        reward_summary: def.reward,
+        cash_reward_amount: def.cashReward,
+        fulfilment_status: 'fulfilled',
+        fulfilled_at: nowIso,
+        fulfilled_by: actor.userId,
+        fulfilment_note: note || 'Marked fulfilled by Marketplace admin.',
+      }, { onConflict: 'seller_id,milestone_code' })
+      .select('seller_id,milestone_code,fulfilment_status,fulfilled_at')
+      .single();
+    if (upsertError) throw upsertError;
+    await supabase.from('marketplace_audit_events').insert({
+      actor_id: actor.userId,
+      action: 'seller_milestone_fulfilled',
+      entity_id: sellerId,
+      details: { milestone_code: def.code, reward: def.reward, note: note || null },
+    });
+    return res.status(200).json({ success: true, milestone: upserted });
+  }
   if (action === 'set-seller-restriction') {
     const sellerId = text(body.sellerId);
     const operation = text(body.operation);
@@ -2032,7 +2133,7 @@ export default async function handler(req, res) {
     if (req.method === "POST" && ['prepare-upload','complete-upload','check-upload-review'].includes(action)) return await fileMutation(req,res,action);
     if (req.method === "POST" && action === 'add-delivery-link') return await addDeliveryLink(req, res);
     if (req.method === "PATCH" && action === 'update-deliveries') return await updateDeliveries(req, res);
-    if (req.method === "POST" && ['resolve-dispute','review-seller','review-asset','set-seller-restriction'].includes(action)) return await adminMutation(req, res, action);
+    if (req.method === "POST" && ['resolve-dispute','review-seller','review-asset','set-seller-restriction','fulfill-seller-milestone'].includes(action)) return await adminMutation(req, res, action);
     if (req.method === "GET" && action === "private-listing") return await privateListing(req, res);
     if (req.method === "GET" && action === "onboarding") return await marketplaceOnboarding(req, res);
     if (req.method === "POST" && action === "accept-onboarding") return await acceptMarketplaceOnboarding(req, res);

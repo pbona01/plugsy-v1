@@ -1278,6 +1278,67 @@ async function handleAnalytics(req, res) {
   });
 }
 
+async function handleResolveCard(req, res) {
+  if (req.method !== "POST") return sendError(res, 405, "METHOD_NOT_ALLOWED", "Method not allowed.");
+  const actor = await requireVerifiedClerkUser(req, res);
+  if (!actor) return;
+  const url = normalizeExternalUrl(getJsonBody(req)?.url);
+  if (!url) return sendError(res, 400, "ONELINK_URL_INVALID", "Paste a valid Plugsy link.");
+  let parsed;
+  try { parsed = new URL(url); } catch { return sendError(res, 400, "ONELINK_URL_INVALID", "Paste a valid Plugsy link."); }
+  const hostname = parsed.hostname.toLowerCase();
+  if (!(hostname === "plugsy.ng" || hostname.endsWith(".plugsy.ng") || hostname === "localhost" || hostname === "127.0.0.1")) {
+    return sendError(res, 400, "ONELINK_NOT_PLUGSY_URL", "Paste a Plugsy product or portfolio link.");
+  }
+  const supabase = getServiceClient(res);
+  if (!supabase) return;
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  const productId = parts[0] === "marketplace" && parts[1] === "product" ? parts[2] : null;
+  const privateToken = parts[0] === "marketplace" && parts[1] === "private" ? parts[2] : null;
+  const portfolioSlug = parts[0] === "vp" ? parts[1] : null;
+  if ((productId && /^[0-9a-f-]{36}$/i.test(productId)) || (privateToken && /^[a-f0-9]{32}$/i.test(privateToken))) {
+    let query = supabase
+      .from("marketplace_listings")
+      .select("id,title,summary,description,price,currency,cover_image_url,status,visibility")
+      .eq("seller_id", actor.userId);
+    query = productId ? query.eq("id", productId) : query.eq("private_access_token", privateToken.toLowerCase());
+    const { data, error } = await query.maybeSingle();
+    if (error) return sendError(res, 503, "ONELINK_CARD_UNAVAILABLE", "This product could not be fetched right now.");
+    if (!data) return sendError(res, 404, "ONELINK_ITEM_NOT_OWNED", "You can only add your own Plugsy products.");
+    return res.status(200).json({
+      success: true,
+      card: {
+        kind: "product",
+        title: String(data.title || "").slice(0, ONE_LINK_LIMITS.featuredTitle),
+        description: String(data.summary || data.description || "").slice(0, ONE_LINK_LIMITS.featuredDescription),
+        imageUrl: normalizeExternalUrl(data.cover_image_url) || null,
+        price: data.price !== null && data.price !== undefined && Number.isFinite(Number(data.price)) ? Number(data.price) : null,
+        currency: data.currency || "NGN",
+      },
+    });
+  }
+  if (portfolioSlug && /^[a-z0-9_-]{1,160}$/i.test(portfolioSlug)) {
+    const { data, error } = await supabase
+      .from("vp_portfolios")
+      .select("slug,full_name,tagline,bio_text,profile_image_url,status")
+      .eq("slug", portfolioSlug)
+      .eq("user_id", actor.userId)
+      .maybeSingle();
+    if (error) return sendError(res, 503, "ONELINK_CARD_UNAVAILABLE", "This portfolio could not be fetched right now.");
+    if (!data) return sendError(res, 404, "ONELINK_ITEM_NOT_OWNED", "You can only add your own Plugsy portfolio.");
+    return res.status(200).json({
+      success: true,
+      card: {
+        kind: "portfolio",
+        title: String(data.full_name || "My Plugsy portfolio").slice(0, ONE_LINK_LIMITS.featuredTitle),
+        description: String(data.tagline || data.bio_text || "View my work on Plugsy.").slice(0, ONE_LINK_LIMITS.featuredDescription),
+        imageUrl: normalizeExternalUrl(data.profile_image_url) || null,
+      },
+    });
+  }
+  return sendError(res, 400, "ONELINK_LINK_TYPE_UNSUPPORTED", "Use a Plugsy Marketplace product or /vp/ portfolio link.");
+}
+
 export default async function handler(req, res) {
   res.setHeader(
     "Access-Control-Allow-Methods",
@@ -1300,6 +1361,7 @@ export default async function handler(req, res) {
       action === "publish" ||
       action === "unpublish" ||
       action === "view" ||
+      action === "resolve-card" ||
       action === "upload-signature" ||
       action === "destroy-asset") &&
     !hasJsonContentType(req)
@@ -1322,6 +1384,7 @@ export default async function handler(req, res) {
   if (action === "destroy-asset") return handleDestroyAsset(req, res);
   if (action === "view") return handleRecordView(req, res);
   if (action === "analytics") return handleAnalytics(req, res);
+  if (action === "resolve-card") return handleResolveCard(req, res);
 
   return sendError(
     res,

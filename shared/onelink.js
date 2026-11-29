@@ -319,6 +319,8 @@ export function normalizeOneLinkSettings(
         title,
         description,
         url: url || sanitizeLegacyUrl(entry.url),
+        kind: entry.kind === "portfolio" || entry.kind === "product" ? entry.kind : undefined,
+        imageUrl: normalizeExternalUrl(entry.imageUrl) || undefined,
         enabled: invalid
           ? false
           : typeof entry.enabled === "boolean"
@@ -342,6 +344,17 @@ export function normalizeOneLinkSettings(
         description: boundedString(entry.description, ONE_LINK_LIMITS.featuredDescription),
         url,
         enabled: typeof entry.enabled === "boolean" ? entry.enabled : true,
+        kind: entry.kind === "portfolio" ? "portfolio" : "product",
+        imageUrl: normalizeExternalUrl(entry.imageUrl) || undefined,
+        price:
+          entry.price !== null &&
+          entry.price !== undefined &&
+          entry.price !== "" &&
+          Number.isFinite(Number(entry.price)) &&
+          Number(entry.price) >= 0
+            ? Number(entry.price)
+            : null,
+        currency: boundedString(entry.currency, 12, "NGN") || "NGN",
       };
     })
     .filter(Boolean);
@@ -704,6 +717,8 @@ export function validateOneLinkSavePayload(payload) {
         "url",
         "enabled",
         "invalid",
+        "kind",
+        "imageUrl",
       ]),
       "ONELINK_FEATURED_FIELDS_INVALID",
     );
@@ -746,13 +761,15 @@ export function validateOneLinkSavePayload(payload) {
       description,
       url: url || sanitizeLegacyUrl(entry.url),
       enabled: url ? entry.enabled : false,
+      kind: entry.kind === "portfolio" || entry.kind === "product" ? entry.kind : undefined,
+      imageUrl: normalizeExternalUrl(entry.imageUrl) || undefined,
       ...(url ? {} : { invalid: true }),
     };
   });
 
   const products = sourceProducts.map((entry) => {
     if (!isPlainObject(entry)) throw new OneLinkValidationError("ONELINK_PRODUCT_INVALID", "A product is invalid.");
-    assertObjectKeys(entry, new Set(["id", "title", "description", "url", "enabled"]), "ONELINK_PRODUCT_FIELDS_INVALID");
+    assertObjectKeys(entry, new Set(["id", "title", "description", "url", "enabled", "kind", "imageUrl", "price", "currency"]), "ONELINK_PRODUCT_FIELDS_INVALID");
     const id = validateId(entry.id, "Product");
     if (seenIds.has(id)) throw new OneLinkValidationError("ONELINK_ITEM_ID_DUPLICATE", "One Link item IDs must be unique.");
     seenIds.add(id);
@@ -761,7 +778,10 @@ export function validateOneLinkSavePayload(payload) {
     const url = normalizeExternalUrl(entry.url);
     if (!url || typeof entry.enabled !== "boolean") throw new OneLinkValidationError("ONELINK_PRODUCT_INVALID", "Products need a valid link and visibility setting.");
     rememberUrl(url);
-    return { id, title, description, url, enabled: entry.enabled };
+    const imageUrl = normalizeExternalUrl(entry.imageUrl);
+    const price = entry.price === null || entry.price === undefined || entry.price === "" ? null : Number(entry.price);
+    if (price !== null && (!Number.isFinite(price) || price < 0)) throw new OneLinkValidationError("ONELINK_PRODUCT_PRICE_INVALID", "Product price is invalid.");
+    return { id, title, description, url, enabled: entry.enabled, kind: entry.kind === "portfolio" ? "portfolio" : "product", ...(imageUrl ? { imageUrl } : {}), ...(price !== null ? { price } : {}), currency: boundedString(entry.currency, 12, "NGN") || "NGN" };
   });
 
   if (

@@ -52,6 +52,18 @@ type Seller = {
   totals?: { grossVolume: number; sellerRevenue: number; paidOrders: number };
   reports?: { total: number; open: number };
   restriction?: { reason: string; expires_at: string } | null;
+  milestones?: Array<{
+    code: string;
+    target: number;
+    metric: string;
+    label: string;
+    reward: string;
+    reached: boolean;
+    reachedAt: string | null;
+    fulfilmentStatus: string;
+    fulfilledAt: string | null;
+    fulfilmentNote?: string | null;
+  }>;
 };
 type Order = {
   id: string;
@@ -312,7 +324,7 @@ export default function AdminMarketplace() {
             <p className="mt-7 text-[10px] font-black uppercase tracking-[.22em] text-brand-accent">
               Marketplace control centre
             </p>
-            <h1 className="mt-2 text-4xl font-black">Marketplace overview</h1>
+            <h1 className="mt-2 break-words text-2xl sm:text-4xl font-black">Marketplace overview</h1>
             <p className="mt-2 text-sm text-brand-text-secondary">
               Actual marketplace records only · updated{" "}
               {data.generatedAt
@@ -320,7 +332,7 @@ export default function AdminMarketplace() {
                 : "—"}
             </p>
           </div>
-          <div className="flex gap-1 rounded-xl border border-brand-border bg-brand-surface p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-brand-border bg-brand-surface p-1">
             {[
               [1, "Today"],
               [7, "7 days"],
@@ -493,7 +505,7 @@ export default function AdminMarketplace() {
                         key={x.user_id}
                         className="rounded-xl border border-brand-border p-4"
                       >
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-bold">
                               {x.name || x.user_id}
@@ -518,8 +530,13 @@ export default function AdminMarketplace() {
                                 ).toLocaleDateString()}
                               </p>
                             )}
+                            {(x.milestones || []).some((m) => m.reached && m.fulfilmentStatus !== "fulfilled") && (
+                              <p className="mt-1.5 text-[10px] font-black uppercase tracking-wider text-brand-accent">
+                                {(x.milestones || []).filter((m) => m.reached && m.fulfilmentStatus !== "fulfilled").length} milestone reward pending fulfilment
+                              </p>
+                            )}
                           </div>
-                          <div className="flex shrink-0 gap-2">
+                          <div className="flex flex-wrap shrink-0 gap-2">
                             <button
                               onClick={() => setSellerDetails(x)}
                               className="rounded-lg border border-brand-border px-3 py-2 text-xs"
@@ -690,6 +707,68 @@ export default function AdminMarketplace() {
                       ? ` · ${sellerDetails.reports.open} open`
                       : ""}
                   </p>
+                </div>
+              </div>
+              <div className="mt-6">
+                <h3 className="text-sm font-black">Milestones & rewards</h3>
+                <div className="mt-3 space-y-2">
+                  {(sellerDetails.milestones || []).map((m) => (
+                    <div
+                      key={m.code}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border p-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold">{m.label}</p>
+                        <p className="text-xs text-brand-accent">{m.reward}</p>
+                        <p className="mt-1 text-[11px] text-brand-text-secondary">
+                          {m.reached
+                            ? m.fulfilmentStatus === "fulfilled"
+                              ? `Fulfilled${m.fulfilledAt ? ` · ${new Date(m.fulfilledAt).toLocaleDateString()}` : ""}`
+                              : `Reached${m.reachedAt ? ` · ${new Date(m.reachedAt).toLocaleDateString()}` : ""} · Pending admin fulfilment`
+                            : "Not yet reached"}
+                        </p>
+                      </div>
+                      {m.reached && m.fulfilmentStatus !== "fulfilled" && (
+                        <button
+                          disabled={busy}
+                          onClick={async () => {
+                            setBusy(true);
+                            try {
+                              await request("fulfill-seller-milestone", {
+                                sellerId: sellerDetails.user_id,
+                                milestoneCode: m.code,
+                              });
+                              toast.success("Milestone reward marked fulfilled.");
+                              await load();
+                              setSellerDetails((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      milestones: (prev.milestones || []).map((item) =>
+                                        item.code === m.code
+                                          ? {
+                                              ...item,
+                                              fulfilmentStatus: "fulfilled",
+                                              fulfilledAt: new Date().toISOString(),
+                                            }
+                                          : item,
+                                      ),
+                                    }
+                                  : null,
+                              );
+                            } catch (e: any) {
+                              toast.error(e?.message || "Could not update milestone.");
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                          className="shrink-0 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-black text-white transition hover:brightness-110 disabled:opacity-50"
+                        >
+                          Mark fulfilled
+                        </button>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
               <div className="mt-6">

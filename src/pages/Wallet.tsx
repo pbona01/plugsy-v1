@@ -995,7 +995,11 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
                         tx.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500' :
                         'bg-red-500/10 text-red-500'
                       }`}>
-                        {tx.type === 'withdraw' && (tx.status === 'success' || tx.status === 'confirmed') ? 'Sent' : tx.status}
+                        {tx.type === 'withdraw' && tx.status === 'manual_review'
+                          ? 'Manual review (Plugsy)'
+                          : tx.type === 'withdraw' && (tx.status === 'success' || tx.status === 'confirmed')
+                            ? 'Sent'
+                            : tx.status}
                       </span>
                     </div>
                   </div>
@@ -1115,11 +1119,11 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute -bottom-8 -left-8 w-40 h-40 bg-black/10 rounded-full blur-xl pointer-events-none" />
 
-        <div className="flex justify-between items-start gap-4">
-          <div className="space-y-1.5 z-10">
-            <div className="flex items-center gap-2 text-white/80">
-              <ShieldCheck size={16} />
-              <span className="text-xs font-bold uppercase tracking-widest">Available Balance</span>
+        <div className="flex justify-between items-start gap-3">
+          <div className="min-w-0 flex-1 space-y-1.5 z-10">
+            <div className="flex flex-wrap items-center gap-2 text-white/80">
+              <ShieldCheck size={16} className="shrink-0" />
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest">Available Balance</span>
               <button 
                 onClick={() => setBalanceVisible(!balanceVisible)}
                 className="text-white/80 hover:text-white transition-colors"
@@ -1129,7 +1133,7 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
               </button>
             </div>
             
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-xs">
+            <h2 className="break-words text-xl min-[360px]:text-2xl sm:text-3xl font-black tracking-tight drop-shadow-xs">
               {balanceVisible ? (
                 `₦${balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
               ) : (
@@ -1140,20 +1144,20 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
 
           <Link 
             to="/wallet/history" 
-            className="text-[10px] sm:text-xs font-black uppercase tracking-wider bg-white/15 hover:bg-white/20 active:bg-white/35 text-white px-3 py-2 rounded-xl backdrop-blur-xs flex items-center gap-1.5 transition-all cursor-pointer z-10 shrink-0"
+            className="text-[10px] sm:text-xs font-black uppercase tracking-wider bg-white/15 hover:bg-white/20 active:bg-white/35 text-white px-2.5 sm:px-3 py-2 rounded-xl backdrop-blur-xs flex items-center gap-1 transition-all cursor-pointer z-10 shrink-0"
           >
             <span>History</span>
             <ChevronRight size={14} />
           </Link>
         </div>
 
-        <div className="mt-5 flex justify-between items-center z-10 border-t border-white/10 pt-3">
+        <div className="mt-5 flex flex-wrap justify-between items-center gap-3 z-10 border-t border-white/10 pt-3">
           <p className="text-[10px] text-white/70 font-mono tracking-wider">
             PLUGSY PAY SECURE
           </p>
           <button
             onClick={() => setIsFundModalOpen(true)}
-            className="bg-white hover:bg-white/95 text-blue-700 text-xs font-black uppercase tracking-wider px-4 py-2.5 rounded-xl shadow-md cursor-pointer flex items-center gap-1"
+            className="bg-white hover:bg-white/95 text-blue-700 text-xs font-black uppercase tracking-wider px-4 py-2.5 rounded-xl shadow-md cursor-pointer flex items-center gap-1 shrink-0"
           >
             <Plus size={14} className="stroke-[3px]" />
             Add Money
@@ -1163,15 +1167,15 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
 
       <section className="app-card overflow-hidden rounded-2xl">
         <div className="grid grid-cols-2 divide-x divide-brand-border">
-          <button type="button" onClick={() => { setMoveFundsError(''); setIsMoveFundsOpen(true); }} className="group min-h-[88px] px-4 py-3 text-left transition-colors hover:bg-brand-accent/[.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-accent">
-            <span className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[.13em] text-brand-text-secondary"><WalletIcon size={14} className="text-brand-accent" />Funding</span>
-            <span className="mt-2 block text-lg font-black text-brand-text-primary">{balanceVisible ? `₦${fundingBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '••••••••'}</span>
-            <span className="mt-1 block text-[10px] font-semibold text-brand-accent">Use on Plugsy · Move out</span>
+          <button type="button" onClick={() => { setMoveFundsError(''); setIsMoveFundsOpen(true); }} className="group min-w-0 min-h-[88px] px-3 sm:px-4 py-3 text-left transition-colors hover:bg-brand-accent/[.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-accent">
+            <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[.12em] text-brand-text-secondary"><WalletIcon size={14} className="shrink-0 text-brand-accent" />Funding</span>
+            <span className="mt-2 block truncate text-base min-[360px]:text-lg font-black text-brand-text-primary">{balanceVisible ? `₦${fundingBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '••••••••'}</span>
+            <span className="mt-1 block truncate text-[10px] font-semibold text-brand-accent">Use on Plugsy · Move out</span>
           </button>
-          <button type="button" onClick={() => { if (!hasWithdrawalBankAccount) { setIsBankModalOpen(true); return; } setIsWithdrawModalOpen(true); }} className="group min-h-[88px] px-4 py-3 text-left transition-colors hover:bg-emerald-500/[.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500">
-            <span className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[.13em] text-brand-text-secondary"><Building2 size={14} className="text-emerald-500" />Withdrawable</span>
-            <span className="mt-2 block text-lg font-black text-brand-text-primary">{balanceVisible ? `₦${withdrawableBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '••••••••'}</span>
-            <span className="mt-1 block text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Send · Withdraw</span>
+          <button type="button" onClick={() => { if (!hasWithdrawalBankAccount) { setIsBankModalOpen(true); return; } setIsWithdrawModalOpen(true); }} className="group min-w-0 min-h-[88px] px-3 sm:px-4 py-3 text-left transition-colors hover:bg-emerald-500/[.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500">
+            <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[.12em] text-brand-text-secondary"><Building2 size={14} className="shrink-0 text-emerald-500" />Withdrawable</span>
+            <span className="mt-2 block truncate text-base min-[360px]:text-lg font-black text-brand-text-primary">{balanceVisible ? `₦${withdrawableBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : '••••••••'}</span>
+            <span className="mt-1 block truncate text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Send · Withdraw</span>
           </button>
         </div>
 
@@ -1357,7 +1361,11 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
                         tx.status === 'pending' ? 'bg-yellow-500/10 text-yellow-500' :
                         'bg-red-500/10 text-red-500'
                       }`}>
-                        {tx.type === 'withdraw' && (tx.status === 'success' || tx.status === 'confirmed') ? 'Sent' : tx.status}
+                        {tx.type === 'withdraw' && tx.status === 'manual_review'
+                          ? 'Manual review (Plugsy)'
+                          : tx.type === 'withdraw' && (tx.status === 'success' || tx.status === 'confirmed')
+                            ? 'Sent'
+                            : tx.status}
                       </span>
                     </div>
                   </div>
@@ -1548,6 +1556,11 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
                         ₦{(Number(withdrawAmount) + FEE).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </span>
                     </div>
+                    {Number(withdrawAmount) >= 2_000_000 && (
+                      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-400">
+                        Withdrawals of ₦2,000,000 or more are held safely for manual review by Plugsy before payout.
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

@@ -427,12 +427,12 @@ export default function SellerDashboard() {
           </div>
         </aside>
         <section className="min-w-0 flex-1">
-          <header className="flex items-end justify-between gap-3 py-3">
-            <div>
+          <header className="flex flex-wrap items-end justify-between gap-3 py-3">
+            <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-[.2em] text-brand-accent">Seller workspace</p>
-              <h1 className="mt-1 text-3xl font-black">{nav.find((n) => n.id === tab)?.label}</h1>
+              <h1 className="mt-1 break-words text-2xl sm:text-3xl font-black">{nav.find((n) => n.id === tab)?.label}</h1>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button onClick={() => setPremiumOpen(true)} className="hidden h-11 items-center gap-2 rounded-xl border border-brand-accent/40 bg-brand-accent/10 px-4 text-xs font-black text-brand-accent sm:flex">
                 <Crown size={15} />
                 Go Premium
@@ -742,8 +742,64 @@ function Home({ listings, sales, metrics, top, milestones, create, products, vie
       </div>
       {milestones && (
         <section className="rounded-3xl border border-brand-accent/20 bg-gradient-to-br from-brand-accent/[.08] to-brand-surface p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.18em] text-brand-accent">Seller growth</p><h2 className="mt-1 text-lg font-black">Sales milestones</h2></div><p className="text-sm font-black">{money(milestones.totalSalesValue)} all-time seller revenue</p></div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">{(milestones.milestones || []).map((milestone: any) => <article key={milestone.code} className={`rounded-2xl border p-4 ${milestone.reached ? 'border-emerald-500/30 bg-emerald-500/[.08]' : 'border-brand-border bg-brand-bg/70'}`}><p className={`text-[9px] font-black uppercase tracking-wider ${milestone.reached ? 'text-emerald-500' : 'text-brand-text-secondary'}`}>{milestone.reached ? 'Achieved' : 'Next milestone'}</p><p className="mt-2 font-black">{milestone.label}</p><p className="mt-2 text-xs text-brand-text-secondary">{milestone.reached ? `Reached${milestone.reachedAt ? ` · ${new Date(milestone.reachedAt).toLocaleDateString()}` : ''}` : `${money(Math.max(0, milestone.target - milestones.totalSalesValue))} to go`}</p></article>)}</div>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[.18em] text-brand-accent">Seller growth</p>
+              <h2 className="mt-1 text-lg font-black">Sales milestones</h2>
+            </div>
+            <div className="text-left sm:text-right text-xs sm:text-sm">
+              <p className="font-black">{money(milestones.totalSalesValue)} all-time seller revenue</p>
+              {typeof milestones.totalGrossVolume === "number" && (
+                <p className="text-[11px] font-bold text-brand-text-secondary">
+                  {money(milestones.totalGrossVolume)} total gross volume
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {(milestones.milestones || []).map((milestone: any) => {
+              const fulfilled = milestone.fulfilmentStatus === "fulfilled";
+              const pendingReview = milestone.reached && !fulfilled;
+              const current = typeof milestone.currentValue === "number" ? milestone.currentValue : milestones.totalSalesValue;
+              return (
+                <article
+                  key={milestone.code}
+                  className={`rounded-2xl border p-4 ${
+                    fulfilled
+                      ? "border-emerald-500/30 bg-emerald-500/[.08]"
+                      : pendingReview
+                        ? "border-amber-500/35 bg-amber-500/[.08]"
+                        : "border-brand-border bg-brand-bg/70"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p
+                      className={`text-[9px] font-black uppercase tracking-wider ${
+                        fulfilled
+                          ? "text-emerald-500"
+                          : pendingReview
+                            ? "text-amber-500"
+                            : "text-brand-text-secondary"
+                      }`}
+                    >
+                      {fulfilled ? "Reward fulfilled" : pendingReview ? "Pending admin fulfilment" : "Next milestone"}
+                    </p>
+                  </div>
+                  <p className="mt-2 font-black">{milestone.label}</p>
+                  {milestone.reward && (
+                    <p className="mt-1.5 text-xs font-bold text-brand-accent">{milestone.reward}</p>
+                  )}
+                  <p className="mt-2 text-xs text-brand-text-secondary">
+                    {milestone.reached
+                      ? fulfilled
+                        ? `Fulfilled${milestone.fulfilledAt ? ` · ${new Date(milestone.fulfilledAt).toLocaleDateString()}` : ""}`
+                        : `Reached${milestone.reachedAt ? ` · ${new Date(milestone.reachedAt).toLocaleDateString()}` : ""} · Awaiting admin review & fulfilment`
+                      : `${money(Math.max(0, milestone.target - current))} to go`}
+                  </p>
+                </article>
+              );
+            })}
+          </div>
         </section>
       )}
       <section className="rounded-3xl border border-brand-border bg-brand-surface p-6">
