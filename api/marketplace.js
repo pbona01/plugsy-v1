@@ -732,7 +732,20 @@ async function sellerWorkspace(req, res) {
       fulfilmentNote: row?.fulfilment_note || null,
     };
   });
-  return res.status(200).json({ success: true, seller: { ...(seller || { verification_status: "unverified", public_selling_enabled: false, total_sales_count: 0, completed_orders_count: 0, upheld_disputes_count: 0 }), ...sellerBilling, contact_preferences: contactPreferencesResult, verification_retry_available: verificationRetryAvailable, trust_score: trustScoreForSeller(seller), marketplace_restriction: restrictionResult.data || null }, listings: listingsWithDeliveries, sales: allSales, milestoneSummary: { totalSalesValue, totalGrossVolume, milestones: mappedMilestones, next: mappedMilestones.find((milestone) => !milestone.reached) || null } });
+  const [leaderboardOrders, leaderboardGuestOrders] = await Promise.all([
+    supabase.from('marketplace_orders').select('seller_id,amount').eq('payment_status', 'paid').limit(5000),
+    supabase.from('marketplace_guest_orders').select('seller_id,amount').eq('payment_status', 'paid').limit(5000),
+  ]);
+  const leaderboardTotals = new Map();
+  for (const order of [...(leaderboardOrders.error ? [] : leaderboardOrders.data || []), ...(leaderboardGuestOrders.error ? [] : leaderboardGuestOrders.data || [])]) {
+    const current = leaderboardTotals.get(order.seller_id) || { sellerId: order.seller_id, volume: 0, sales: 0 };
+    current.volume += Number(order.amount || 0); current.sales += 1; leaderboardTotals.set(order.seller_id, current);
+  }
+  const leaders = [...leaderboardTotals.values()].sort((a, b) => b.volume - a.volume).slice(0, 5);
+  const leaderProfiles = leaders.length ? await supabase.from('profile_directory_v1').select('clerk_id,full_name,username,profile_pic_url,image_url').in('clerk_id', leaders.map((leader) => leader.sellerId)) : { data: [], error: null };
+  const leaderProfileMap = new Map((leaderProfiles.error ? [] : leaderProfiles.data || []).map((profile) => [profile.clerk_id, profile]));
+  const leaderboard = leaders.map((leader, index) => { const profile = leaderProfileMap.get(leader.sellerId); return { ...leader, rank: index + 1, name: profile?.full_name || profile?.username || 'Plugsy seller', avatar: profile?.profile_pic_url || profile?.image_url || null, isCurrentSeller: leader.sellerId === actor.userId }; });
+  return res.status(200).json({ success: true, seller: { ...(seller || { verification_status: "unverified", public_selling_enabled: false, total_sales_count: 0, completed_orders_count: 0, upheld_disputes_count: 0 }), ...sellerBilling, contact_preferences: contactPreferencesResult, verification_retry_available: verificationRetryAvailable, trust_score: trustScoreForSeller(seller), marketplace_restriction: restrictionResult.data || null }, listings: listingsWithDeliveries, sales: allSales, leaderboard, milestoneSummary: { totalSalesValue, totalGrossVolume, milestones: mappedMilestones, next: mappedMilestones.find((milestone) => !milestone.reached) || null } });
 }
 
 async function sellerAdIntegrations(req, res, method) {

@@ -465,6 +465,7 @@ export default function SellerDashboard() {
                 metrics={metrics}
                 top={top}
                 milestones={data?.milestoneSummary}
+                leaderboard={data?.leaderboard}
                 create={() => start()}
                 products={() => setTab("products")}
                 viewOrders={(filter: any) => {
@@ -697,7 +698,7 @@ function PublicSellingNextStep({ seller, premiumActive, verified, listings, onPr
   );
 }
 
-function Home({ listings, sales, metrics, top, milestones, create, products, viewOrders }: any) {
+function Home({ listings, sales, metrics, top, milestones, leaderboard, create, products, viewOrders }: any) {
   return (
     <div className="mt-6 space-y-5">
       {!listings.length ? (
@@ -808,13 +809,13 @@ function Home({ listings, sales, metrics, top, milestones, create, products, vie
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           {top.length ? (
             top.map((p: any, i: number) => (
-              <div key={p.id} className="flex items-center gap-3 rounded-2xl bg-brand-bg p-4">
+              <div key={p.id} className="flex min-w-0 flex-col gap-3 rounded-2xl bg-brand-bg p-4 sm:flex-row sm:items-center">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-surface text-xs font-black">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold">{p.title}</p>
                   <p className="text-[10px] text-brand-text-secondary">{p.orders} sales</p>
                 </div>
-                <strong>{money(p.revenue)}</strong>
+                <strong className="self-end text-sm sm:ml-auto sm:self-auto">{money(p.revenue)}</strong>
               </div>
             ))
           ) : (
@@ -822,6 +823,12 @@ function Home({ listings, sales, metrics, top, milestones, create, products, vie
           )}
         </div>
       </section>
+      {leaderboard?.length > 0 && (
+        <section className="rounded-3xl border border-brand-border bg-brand-surface p-6">
+          <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-lg font-black">Marketplace leaderboard</h2><p className="text-xs text-brand-text-secondary">Top sellers by confirmed all-time sales volume</p></div><span className="text-[10px] font-black uppercase tracking-wider text-brand-accent">Live ranking</span></div>
+          <div className="mt-5 space-y-2">{leaderboard.map((leader: any) => <article key={leader.sellerId} className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 ${leader.isCurrentSeller ? "border-brand-accent/35 bg-brand-accent/[.06]" : "border-brand-border bg-brand-bg"}`}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-surface text-xs font-black">{leader.rank}</span>{leader.avatar ? <img src={leader.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-accent/10 text-xs font-black text-brand-accent">{leader.name?.[0] || "P"}</span>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-black">{leader.name}{leader.isCurrentSeller ? " · You" : ""}</p><p className="text-[10px] text-brand-text-secondary">{leader.sales} confirmed sales</p></div><strong className="shrink-0 text-sm">{money(leader.volume)}</strong></article>)}</div>
+        </section>
+      )}
     </div>
   );
 }
