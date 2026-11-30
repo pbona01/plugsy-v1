@@ -762,6 +762,7 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
               const fulfilled = milestone.fulfilmentStatus === "fulfilled";
               const pendingReview = milestone.reached && !fulfilled;
               const current = typeof milestone.currentValue === "number" ? milestone.currentValue : milestones.totalSalesValue;
+              const progress = Math.min(100, Math.max(0, (Number(current || 0) / Number(milestone.target || 1)) * 100));
               return (
                 <article
                   key={milestone.code}
@@ -790,6 +791,20 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
                   {milestone.reward && (
                     <p className="mt-1.5 text-xs font-bold text-brand-accent">{milestone.reward}</p>
                   )}
+                  <div className="mt-4" aria-label={`${Math.round(progress)}% complete`}>
+                    <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-bold text-brand-text-secondary">
+                      <span>{money(current)} of {money(milestone.target)}</span>
+                      <span>{Math.round(progress)}%</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-brand-border/70">
+                      <motion.div
+                        className={`h-full rounded-full ${fulfilled ? "bg-emerald-500" : pendingReview ? "bg-amber-500" : "bg-brand-accent"}`}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${progress}%` }}
+                        transition={{ duration: 0.55, ease: "easeOut" }}
+                      />
+                    </div>
+                  </div>
                   <p className="mt-2 text-xs text-brand-text-secondary">
                     {milestone.reached
                       ? fulfilled
@@ -801,6 +816,12 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
               );
             })}
           </div>
+        </section>
+      )}
+      {leaderboard?.length > 0 && (
+        <section className="rounded-3xl border border-brand-border bg-brand-surface p-6">
+          <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-lg font-black">Marketplace leaderboard</h2><p className="text-xs text-brand-text-secondary">Top sellers by confirmed all-time sales volume</p></div><span className="text-[10px] font-black uppercase tracking-wider text-brand-accent">Live ranking</span></div>
+          <div className="mt-5 space-y-2">{leaderboard.map((leader: any) => <article key={leader.sellerId} className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 ${leader.isCurrentSeller ? "border-brand-accent/35 bg-brand-accent/[.06]" : "border-brand-border bg-brand-bg"}`}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-surface text-xs font-black">{leader.rank}</span>{leader.avatar ? <img src={leader.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-accent/10 text-xs font-black text-brand-accent">{leader.name?.[0] || "P"}</span>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-black">{leader.name}{leader.isCurrentSeller ? " · You" : ""}</p><p className="text-[10px] text-brand-text-secondary">{leader.sales} confirmed sales</p></div><strong className="shrink-0 text-sm">{money(leader.volume)}</strong></article>)}</div>
         </section>
       )}
       <section className="rounded-3xl border border-brand-border bg-brand-surface p-6">
@@ -823,12 +844,6 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
           )}
         </div>
       </section>
-      {leaderboard?.length > 0 && (
-        <section className="rounded-3xl border border-brand-border bg-brand-surface p-6">
-          <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-lg font-black">Marketplace leaderboard</h2><p className="text-xs text-brand-text-secondary">Top sellers by confirmed all-time sales volume</p></div><span className="text-[10px] font-black uppercase tracking-wider text-brand-accent">Live ranking</span></div>
-          <div className="mt-5 space-y-2">{leaderboard.map((leader: any) => <article key={leader.sellerId} className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 ${leader.isCurrentSeller ? "border-brand-accent/35 bg-brand-accent/[.06]" : "border-brand-border bg-brand-bg"}`}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-surface text-xs font-black">{leader.rank}</span>{leader.avatar ? <img src={leader.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-accent/10 text-xs font-black text-brand-accent">{leader.name?.[0] || "P"}</span>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-black">{leader.name}{leader.isCurrentSeller ? " · You" : ""}</p><p className="text-[10px] text-brand-text-secondary">{leader.sales} confirmed sales</p></div><strong className="shrink-0 text-sm">{money(leader.volume)}</strong></article>)}</div>
-        </section>
-      )}
     </div>
   );
 }
