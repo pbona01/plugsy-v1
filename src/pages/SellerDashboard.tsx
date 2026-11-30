@@ -699,6 +699,8 @@ function PublicSellingNextStep({ seller, premiumActive, verified, listings, onPr
 }
 
 function Home({ listings, sales, metrics, top, milestones, leaderboard, create, products, viewOrders }: any) {
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const currentSeller = leaderboard?.find((leader: any) => leader.isCurrentSeller);
   return (
     <div className="mt-6 space-y-5">
       {!listings.length ? (
@@ -731,6 +733,25 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
             </button>
           </div>
         </section>
+      )}
+      {leaderboard?.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setLeaderboardOpen(true)}
+          className="group flex w-full items-center gap-4 rounded-3xl border border-brand-accent/25 bg-gradient-to-r from-brand-accent/[.12] via-brand-surface to-brand-surface p-5 text-left transition hover:border-brand-accent/55 hover:shadow-lg"
+        >
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-accent text-brand-bg shadow-[0_8px_24px_rgba(37,99,235,.3)]">
+            <Crown size={22} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10px] font-black uppercase tracking-[.16em] text-brand-accent">Live marketplace ranking</span>
+            <span className="mt-1 block text-base font-black">Marketplace leaderboard</span>
+            <span className="mt-1 block truncate text-xs text-brand-text-secondary">
+              {currentSeller ? `You are #${currentSeller.rank} · ${money(currentSeller.volume)} in sales` : "See the top sellers on Plugsy"}
+            </span>
+          </span>
+          <ArrowRight className="shrink-0 text-brand-accent transition group-hover:translate-x-1" size={20} />
+        </button>
       )}
       <div className="grid gap-4 sm:grid-cols-3">
         <button onClick={() => viewOrders("released")} className="text-left">
@@ -818,12 +839,6 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
           </div>
         </section>
       )}
-      {leaderboard?.length > 0 && (
-        <section className="rounded-3xl border border-brand-border bg-brand-surface p-6">
-          <div className="flex flex-wrap items-end justify-between gap-2"><div><h2 className="text-lg font-black">Marketplace leaderboard</h2><p className="text-xs text-brand-text-secondary">Top sellers by confirmed all-time sales volume</p></div><span className="text-[10px] font-black uppercase tracking-wider text-brand-accent">Live ranking</span></div>
-          <div className="mt-5 space-y-2">{leaderboard.map((leader: any) => <article key={leader.sellerId} className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 ${leader.isCurrentSeller ? "border-brand-accent/35 bg-brand-accent/[.06]" : "border-brand-border bg-brand-bg"}`}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-surface text-xs font-black">{leader.rank}</span>{leader.avatar ? <img src={leader.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-accent/10 text-xs font-black text-brand-accent">{leader.name?.[0] || "P"}</span>}<div className="min-w-0 flex-1"><p className="truncate text-sm font-black">{leader.name}{leader.isCurrentSeller ? " · You" : ""}</p><p className="text-[10px] text-brand-text-secondary">{leader.sales} confirmed sales</p></div><strong className="shrink-0 text-sm">{money(leader.volume)}</strong></article>)}</div>
-        </section>
-      )}
       <section className="rounded-3xl border border-brand-border bg-brand-surface p-6">
         <h2 className="text-lg font-black">Top products</h2>
         <p className="text-xs text-brand-text-secondary">Updates with the selected period</p>
@@ -844,6 +859,50 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
           )}
         </div>
       </section>
+      <AnimatePresence>
+        {leaderboardOpen && (
+          <motion.div
+            className="fixed inset-0 z-[80] flex items-end bg-black/65 p-3 backdrop-blur-sm sm:items-center sm:justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setLeaderboardOpen(false)}
+          >
+            <motion.section
+              role="dialog"
+              aria-modal="true"
+              aria-label="Marketplace leaderboard"
+              className="max-h-[82vh] w-full max-w-lg overflow-y-auto rounded-[28px] border border-brand-border bg-brand-surface p-5 shadow-2xl sm:p-6"
+              initial={{ opacity: 0, y: 28, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 28, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[.16em] text-brand-accent">Live marketplace ranking</p>
+                  <h2 className="mt-1 text-xl font-black">Marketplace leaderboard</h2>
+                  <p className="mt-1 text-xs text-brand-text-secondary">Top sellers by confirmed all-time sales volume</p>
+                </div>
+                <button type="button" onClick={() => setLeaderboardOpen(false)} aria-label="Close leaderboard" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-brand-border text-brand-text-secondary transition hover:text-brand-text">
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="mt-5 space-y-2">
+                {leaderboard.map((leader: any) => (
+                  <article key={leader.sellerId} className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 ${leader.isCurrentSeller ? "border-brand-accent/35 bg-brand-accent/[.06]" : "border-brand-border bg-brand-bg"}`}>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-surface text-xs font-black">{leader.rank}</span>
+                    {leader.avatar ? <img src={leader.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-accent/10 text-xs font-black text-brand-accent">{leader.name?.[0] || "P"}</span>}
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-black">{leader.name}{leader.isCurrentSeller ? " · You" : ""}</p><p className="text-[10px] text-brand-text-secondary">{leader.sales} confirmed sales</p></div>
+                    <strong className="shrink-0 text-sm">{money(leader.volume)}</strong>
+                  </article>
+                ))}
+              </div>
+            </motion.section>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
