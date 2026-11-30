@@ -700,7 +700,36 @@ function PublicSellingNextStep({ seller, premiumActive, verified, listings, onPr
 
 function Home({ listings, sales, metrics, top, milestones, leaderboard, create, products, viewOrders }: any) {
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [milestonesOpen, setMilestonesOpen] = useState(false);
   const currentSeller = leaderboard?.find((leader: any) => leader.isCurrentSeller);
+  const milestoneJourney = useMemo(() => {
+    const totalSales = Number(milestones?.totalSalesValue || 0);
+    const totalVolume = Number(milestones?.totalGrossVolume ?? totalSales);
+    const rewardMilestones = new Map((milestones?.milestones || []).map((item: any) => [item.code, item]));
+    return [
+      { code: "sales_10000", label: "10K", title: "First ₦10,000 in sales", target: 10_000, current: totalSales, metric: "sales" },
+      { code: "sales_100000", label: "100K", title: "₦100,000 in sales", target: 100_000, current: totalSales, metric: "sales" },
+      { code: "sales_1000000", label: "1M", title: "₦1,000,000 in sales", target: 1_000_000, current: totalSales, metric: "sales" },
+      { code: "sales_10000000", label: "10M", title: "₦10,000,000 in sales", target: 10_000_000, current: totalSales, metric: "sales", reward: "Plugsy T-shirt + ₦20,000 reward" },
+      { code: "sales_50000000", label: "50M", title: "₦50,000,000 in sales", target: 50_000_000, current: totalSales, metric: "sales", reward: "Plugsy Bronze Award + ₦100,000 reward" },
+      { code: "volume_100000000", label: "100M", title: "₦100,000,000 total volume", target: 100_000_000, current: totalVolume, metric: "volume", reward: "Verification + ₦150,000 reward + Silver Medal Award" },
+    ].map((step) => {
+      const rewardData: any = rewardMilestones.get(step.code);
+      const reached = Number(step.current) >= step.target;
+      return {
+        ...step,
+        reached,
+        percentage: Math.min(100, Math.max(0, (Number(step.current || 0) / step.target) * 100)),
+        fulfilmentStatus: rewardData?.fulfilmentStatus,
+        fulfilledAt: rewardData?.fulfilledAt,
+        reachedAt: rewardData?.reachedAt,
+      };
+    });
+  }, [milestones]);
+  const nextMilestone = milestoneJourney.find((step) => !step.reached) || milestoneJourney[milestoneJourney.length - 1];
+  const journeyProgress = milestoneJourney.length
+    ? Math.min(100, Math.max(0, ((milestoneJourney.filter((step) => step.reached).length + (nextMilestone?.reached ? 0 : nextMilestone?.percentage || 0) / 100) / milestoneJourney.length) * 100))
+    : 0;
   return (
     <div className="mt-6 space-y-5">
       {!listings.length ? (
@@ -763,79 +792,38 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
         <Metric label="Customers" value={metrics.buyers} icon={Users} />
       </div>
       {milestones && (
-        <section className="rounded-3xl border border-brand-accent/20 bg-gradient-to-br from-brand-accent/[.08] to-brand-surface p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+        <section className="relative overflow-hidden rounded-3xl border border-brand-accent/25 bg-[radial-gradient(circle_at_85%_10%,rgba(37,99,235,.26),transparent_34%),linear-gradient(135deg,rgba(10,19,39,.98),rgba(7,13,27,.96))] p-5 shadow-[0_20px_60px_rgba(0,55,170,.14)] sm:p-6">
+          <motion.div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-brand-accent/15 blur-3xl" animate={{ scale: [1, 1.12, 1], opacity: [0.45, 0.8, 0.45] }} transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }} />
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[.18em] text-brand-accent">Seller growth</p>
-              <h2 className="mt-1 text-lg font-black">Sales milestones</h2>
+              <h2 className="mt-1 text-xl font-black">Your milestone journey</h2>
+              <p className="mt-1 text-xs text-brand-text-secondary">Build sales, unlock bigger Plugsy rewards.</p>
             </div>
-            <div className="text-left sm:text-right text-xs sm:text-sm">
-              <p className="font-black">{money(milestones.totalSalesValue)} all-time seller revenue</p>
-              {typeof milestones.totalGrossVolume === "number" && (
-                <p className="text-[11px] font-bold text-brand-text-secondary">
-                  {money(milestones.totalGrossVolume)} total gross volume
-                </p>
-              )}
+            <button type="button" onClick={() => setMilestonesOpen(true)} className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-accent/40 bg-brand-accent/10 px-3 text-xs font-black text-brand-accent transition hover:bg-brand-accent hover:text-white">
+              <BadgePercent size={16} /> See more <ArrowRight size={15} />
+            </button>
+          </div>
+          <div className="relative mt-6 overflow-x-auto pb-2 [scrollbar-width:none]">
+            <div className="relative min-w-[610px] px-2">
+              <div className="absolute left-7 right-7 top-6 h-1.5 rounded-full bg-brand-border/80" />
+              <motion.div className="absolute left-7 top-6 h-1.5 rounded-full bg-gradient-to-r from-brand-accent via-blue-400 to-violet-400 shadow-[0_0_14px_rgba(37,99,235,.8)]" initial={{ width: 0 }} animate={{ width: `calc((100% - 3.5rem) * ${journeyProgress / 100})` }} transition={{ duration: 1.1, ease: "easeOut" }} />
+              <div className="relative grid grid-cols-6 gap-2">
+                {milestoneJourney.map((step, index) => (
+                  <div key={step.code} className="min-w-0 text-center">
+                    <motion.div className={`mx-auto grid h-12 w-12 place-items-center rounded-2xl border-2 text-xs font-black shadow-lg ${step.reached ? "border-brand-accent bg-brand-accent text-white shadow-blue-500/35" : index === milestoneJourney.findIndex((item) => !item.reached) ? "border-blue-300 bg-brand-accent/20 text-blue-200" : "border-brand-border bg-brand-surface text-brand-text-secondary"}`} animate={step.reached ? { y: [0, -3, 0] } : {}} transition={{ duration: 2.4, repeat: Infinity, delay: index * 0.12, ease: "easeInOut" }}>
+                      {step.reached ? <Check size={18} strokeWidth={3} /> : index + 1}
+                    </motion.div>
+                    <p className={`mt-2 text-xs font-black ${step.reached ? "text-brand-text" : "text-brand-text-secondary"}`}>{step.label}</p>
+                    <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-brand-text-secondary">{step.metric === "volume" ? "Volume" : "Sales"}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            {(milestones.milestones || []).map((milestone: any) => {
-              const fulfilled = milestone.fulfilmentStatus === "fulfilled";
-              const pendingReview = milestone.reached && !fulfilled;
-              const current = typeof milestone.currentValue === "number" ? milestone.currentValue : milestones.totalSalesValue;
-              const progress = Math.min(100, Math.max(0, (Number(current || 0) / Number(milestone.target || 1)) * 100));
-              return (
-                <article
-                  key={milestone.code}
-                  className={`rounded-2xl border p-4 ${
-                    fulfilled
-                      ? "border-emerald-500/30 bg-emerald-500/[.08]"
-                      : pendingReview
-                        ? "border-amber-500/35 bg-amber-500/[.08]"
-                        : "border-brand-border bg-brand-bg/70"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p
-                      className={`text-[9px] font-black uppercase tracking-wider ${
-                        fulfilled
-                          ? "text-emerald-500"
-                          : pendingReview
-                            ? "text-amber-500"
-                            : "text-brand-text-secondary"
-                      }`}
-                    >
-                      {fulfilled ? "Reward fulfilled" : pendingReview ? "Pending admin fulfilment" : "Next milestone"}
-                    </p>
-                  </div>
-                  <p className="mt-2 font-black">{milestone.label}</p>
-                  {milestone.reward && (
-                    <p className="mt-1.5 text-xs font-bold text-brand-accent">{milestone.reward}</p>
-                  )}
-                  <div className="mt-4" aria-label={`${Math.round(progress)}% complete`}>
-                    <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-bold text-brand-text-secondary">
-                      <span>{money(current)} of {money(milestone.target)}</span>
-                      <span>{Math.round(progress)}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-brand-border/70">
-                      <motion.div
-                        className={`h-full rounded-full ${fulfilled ? "bg-emerald-500" : pendingReview ? "bg-amber-500" : "bg-brand-accent"}`}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${progress}%` }}
-                        transition={{ duration: 0.55, ease: "easeOut" }}
-                      />
-                    </div>
-                  </div>
-                  <p className="mt-2 text-xs text-brand-text-secondary">
-                    {milestone.reached
-                      ? fulfilled
-                        ? `Fulfilled${milestone.fulfilledAt ? ` · ${new Date(milestone.fulfilledAt).toLocaleDateString()}` : ""}`
-                        : `Reached${milestone.reachedAt ? ` · ${new Date(milestone.reachedAt).toLocaleDateString()}` : ""} · Awaiting admin review & fulfilment`
-                      : `${money(Math.max(0, milestone.target - current))} to go`}
-                  </p>
-                </article>
-              );
-            })}
+          <div className="relative mt-3 flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-white/5 bg-black/15 px-4 py-3">
+            <div><p className="text-[10px] font-black uppercase tracking-wider text-brand-accent">Up next</p><p className="mt-1 text-sm font-black">{nextMilestone?.title}</p></div>
+            <p className="text-right text-xs font-bold text-brand-text-secondary">{money(Math.max(0, Number(nextMilestone?.target || 0) - Number(nextMilestone?.current || 0)))} to go</p>
           </div>
         </section>
       )}
@@ -859,6 +847,61 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
           )}
         </div>
       </section>
+      <AnimatePresence>
+        {milestonesOpen && (
+          <motion.div
+            className="fixed inset-0 z-[80] flex items-end bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMilestonesOpen(false)}
+          >
+            <motion.section
+              role="dialog"
+              aria-modal="true"
+              aria-label="Seller milestone progress"
+              className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-[28px] border border-brand-accent/25 bg-brand-surface p-5 shadow-2xl sm:p-7"
+              initial={{ opacity: 0, y: 28, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 28, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[.18em] text-brand-accent">Seller growth</p>
+                  <h2 className="mt-1 text-2xl font-black">Sales milestones</h2>
+                  <p className="mt-1 text-sm text-brand-text-secondary">Every sale moves you closer to the next Plugsy achievement.</p>
+                </div>
+                <button type="button" onClick={() => setMilestonesOpen(false)} aria-label="Close milestones" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-brand-border text-brand-text-secondary transition hover:text-brand-text"><X size={18} /></button>
+              </div>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <article className="rounded-2xl border border-brand-accent/25 bg-brand-accent/[.07] p-4"><p className="text-[10px] font-black uppercase tracking-wider text-brand-accent">All-time seller revenue</p><p className="mt-2 text-2xl font-black">{money(milestones.totalSalesValue)}</p></article>
+                <article className="rounded-2xl border border-brand-border bg-brand-bg p-4"><p className="text-[10px] font-black uppercase tracking-wider text-brand-text-secondary">Total gross volume</p><p className="mt-2 text-2xl font-black">{money(milestones.totalGrossVolume ?? milestones.totalSalesValue)}</p></article>
+              </div>
+              <div className="mt-5 space-y-3">
+                {milestoneJourney.map((step, index) => {
+                  const fulfilled = step.fulfilmentStatus === "fulfilled";
+                  const pendingReview = Boolean(step.reward && step.reached && !fulfilled);
+                  return (
+                    <motion.article key={step.code} className={`rounded-2xl border p-4 ${fulfilled ? "border-emerald-500/35 bg-emerald-500/[.07]" : pendingReview ? "border-amber-500/35 bg-amber-500/[.07]" : step.reached ? "border-brand-accent/35 bg-brand-accent/[.06]" : "border-brand-border bg-brand-bg"}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.045 }}>
+                      <div className="flex gap-3">
+                        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-black ${step.reached ? "bg-brand-accent text-white" : "bg-brand-surface text-brand-text-secondary"}`}>{step.reached ? <Check size={17} strokeWidth={3} /> : step.label}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-black">{step.title}</p>{step.reward ? <p className="mt-1 text-xs font-bold text-brand-accent">{step.reward}</p> : <p className="mt-1 text-xs text-brand-text-secondary">Growth marker</p>}</div><span className={`rounded-full px-2 py-1 text-[9px] font-black uppercase ${fulfilled ? "bg-emerald-500/15 text-emerald-500" : pendingReview ? "bg-amber-500/15 text-amber-500" : step.reached ? "bg-brand-accent/15 text-brand-accent" : "bg-brand-surface text-brand-text-secondary"}`}>{fulfilled ? "Fulfilled" : pendingReview ? "Review pending" : step.reached ? "Achieved" : "In progress"}</span></div>
+                          <div className="mt-4 flex items-center justify-between gap-3 text-[11px] font-bold text-brand-text-secondary"><span>{money(step.current)} of {money(step.target)}</span><span>{Math.round(step.percentage)}%</span></div>
+                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-brand-border/70"><motion.div className={`h-full rounded-full ${fulfilled ? "bg-emerald-500" : pendingReview ? "bg-amber-500" : "bg-brand-accent"}`} initial={{ width: 0 }} animate={{ width: `${step.percentage}%` }} transition={{ duration: 0.6, delay: index * 0.045, ease: "easeOut" }} /></div>
+                          <p className="mt-2 text-xs text-brand-text-secondary">{step.reached ? (fulfilled && step.fulfilledAt ? `Fulfilled ${new Date(step.fulfilledAt).toLocaleDateString()}` : pendingReview ? "Reached · awaiting admin reward fulfilment" : "Achievement unlocked") : `${money(Math.max(0, step.target - step.current))} to go`}</p>
+                        </div>
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </div>
+            </motion.section>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {leaderboardOpen && (
           <motion.div
