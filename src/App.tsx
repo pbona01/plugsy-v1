@@ -491,7 +491,7 @@ function AppContent({
         transition={{ duration: reduceMotion ? 0.01 : 0.12, ease: "easeOut" }}
         className="page-shell w-full h-full flex-grow flex flex-col overflow-x-hidden"
       >
-        <GlobalErrorBoundary>
+        <GlobalErrorBoundary resetKey={location.pathname}>
         <Suspense fallback={<LoadingSplash />}>
         <Routes location={location}>
           <Route

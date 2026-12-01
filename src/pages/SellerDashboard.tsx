@@ -34,6 +34,7 @@ export default function SellerDashboard() {
   const [data, setData] = useState<any>(null),
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState<Tab>("home"),
     [period, setPeriod] = useState(30),
     [query, setQuery] = useState(""),
@@ -72,18 +73,32 @@ export default function SellerDashboard() {
     },
     [getToken],
   );
-  const load = useCallback(async () => {
+  const load = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setLoading(true);
     try {
-      setData(await request("workspace"));
+      const workspace = await request("workspace");
+      setData(workspace);
+      setLoadError("");
     } catch (error: any) {
-      toast.error(error.message);
+      const offline = typeof navigator !== "undefined" && !navigator.onLine;
+      setLoadError(offline ? "You’re offline. Reconnect to load your seller workspace." : "We couldn’t load your seller workspace. Please try again.");
     } finally {
       setLoading(false);
     }
   }, [request]);
   useEffect(() => {
-    void load();
+    void load(true);
   }, [load]);
+  useEffect(() => {
+    if (!loadError || data || typeof window === "undefined") return;
+    const retry = () => void load(true);
+    window.addEventListener("online", retry);
+    const timer = window.setTimeout(retry, 3500);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.clearTimeout(timer);
+    };
+  }, [data, load, loadError]);
   useEffect(() => {
     if (!loading && tab === "home" && !(data?.seller?.public_selling_enabled && data?.seller?.public_plan_expires_at && new Date(data.seller.public_plan_expires_at).getTime() > Date.now())) setPremiumOpen(true);
   }, [loading, tab, data?.seller?.public_selling_enabled, data?.seller?.public_plan_expires_at]);
@@ -387,6 +402,17 @@ export default function SellerDashboard() {
     return (
       <main className="grid min-h-screen place-items-center bg-brand-bg">
         <Loader2 className="animate-spin text-brand-accent" />
+      </main>
+    );
+  if (!data && loadError)
+    return (
+      <main className="grid min-h-screen place-items-center bg-brand-bg p-5 text-brand-text">
+        <section className="w-full max-w-md rounded-3xl border border-brand-border bg-brand-surface p-7 text-center shadow-xl">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand-accent/10 text-brand-accent"><Store size={25} /></span>
+          <h1 className="mt-5 text-xl font-black">Reconnecting to Seller Workspace</h1>
+          <p className="mt-2 text-sm leading-6 text-brand-text-secondary">{loadError} Nothing has been changed or lost.</p>
+          <button type="button" onClick={() => void load(true)} className="btn-primary mt-6 h-11 px-5 text-xs font-black">Try again</button>
+        </section>
       </main>
     );
   const nav = [

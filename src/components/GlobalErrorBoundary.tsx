@@ -5,6 +5,7 @@ import { recoverStaleDeployment } from '../utils/deploymentRecovery';
 
 interface Props {
   children?: ReactNode;
+  resetKey?: string;
 }
 
 interface State {
@@ -26,30 +27,27 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
     console.error('Uncaught error:', error, errorInfo);
   }
 
+  public componentDidUpdate(previousProps: Props) {
+    if (this.state.hasError && previousProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null });
+    }
+  }
+
   public render() {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-brand-bg flex items-center justify-center p-6">
           <section className="w-full max-w-lg rounded-3xl border border-brand-border bg-brand-surface p-8 text-center shadow-2xl">
-            <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center text-red-500 border border-red-500/20 mb-2">
+            <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-full border border-brand-accent/20 bg-brand-accent/10 text-brand-accent">
               <AlertCircle size={32} />
             </div>
             
             <div className="space-y-2">
-              <h2 className="text-xl font-bold tracking-tight text-brand-text">Component Display Error</h2>
+              <h2 className="text-xl font-bold tracking-tight text-brand-text">We’re restoring this screen</h2>
               <p className="text-sm font-medium text-brand-text-secondary">
-                We encountered an unexpected layout rendering issue.
+                Your account and progress are safe. Please try again in a moment.
               </p>
             </div>
-            
-            {this.state.error?.message && (
-              <div className="bg-black/20 w-full p-4 rounded-xl border border-white/5 text-left overflow-x-auto">
-                <code className="text-[10px] sm:text-xs text-red-400 font-mono">
-                  {this.state.error.message}
-                </code>
-              </div>
-            )}
-            
             <button
               onClick={async () => {
                 this.setState({ hasError: false, error: null });
@@ -58,7 +56,7 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
               className="mx-auto mt-6 flex items-center gap-2 rounded-full bg-brand-accent px-6 py-3 text-white"
             >
               <RotateCcw size={16} />
-              <span className="uppercase text-xs tracking-widest font-bold">Reset Interface</span>
+              <span className="uppercase text-xs tracking-widest font-bold">Try again</span>
             </button>
           </section>
         </div>
