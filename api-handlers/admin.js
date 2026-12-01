@@ -10,6 +10,7 @@ import { requireVerifiedClerkUser } from "../api/_clerkAuth.js";
 import { rejectDisallowedOrigin } from "../api/_httpSecurity.js";
 import { clerkClient } from "@clerk/clerk-sdk-node";
 import { reconcileWalletFunding } from "../api/_walletFundingWebhook.js";
+import { getPayoutWorkerConfiguration, requestPayoutWorker } from "../api/_walletCommerce.js";
 import { deterministicEventUuid, sendOneSignal } from "../api/_oneSignal.js";
 import { resolveCanonicalClerkId } from "../api/_recipient.js";
 import { encryptMarketplaceAdToken } from "../api/_marketplaceAds.js";
@@ -1848,6 +1849,93 @@ async function handleReconcileWalletFunding(req, res) {
   }
 }
 
+async function handleManualWithdrawalAction(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ success: false, error: "METHOD_NOT_ALLOWED" });
+  try {
+    const supabase = getClient();
+    const writer = await requireVerifiedAdmin(req, res, supabase);
+    if (!writer) return;
+    let body = req.body;
+    if (typeof body === "string") body = JSON.parse(body);
+    const reference = textValue(body?.reference);
+    const action = textValue(body?.action).toLowerCase();
+    if (!/^wallet_withdrawal_[A-Za-z0-9._:-]{8,180}$/.test(reference)) {
+      return res.status(400).json({ success: false, error: "INVALID_WITHDRAWAL_REFERENCE" });
+    }
+    if (!['approve', 'reverse', 'seize'].includes(action)) {
+      return res.status(400).json({ success: false, error: "INVALID_WITHDRAWAL_ACTION" });
+    }
+    const adminUserId = writer.actor.userId;
+
+    if (action === 'reverse') {
+      const { data, error } = await supabase.rpc('admin_reverse_manual_withdrawal_v1', { p_reference: reference, p_admin_user_id: adminUserId });
+      if (error || data?.success !== true) throw error || new Error('WITHDRAWAL_REVERSAL_FAILED');
+      return res.status(200).json({ success: true, action, result: data });
+    }
+    if (action === 'seize') {
+      const { data, error } = await supabase.rpc('admin_seize_manual_withdrawal_v1', { p_reference: reference, p_admin_user_id: adminUserId });
+      if (error || data?.success !== true) throw error || new Error('WITHDRAWAL_SEIZURE_FAILED');
+      return res.status(200).json({ success: true, action, result: data });
+    }
+
+    const { data: prepared, error: prepareError } = await supabase.rpc('admin_prepare_manual_withdrawal_approval_v1', { p_reference: reference, p_admin_user_id: adminUserId });
+    if (prepareError || prepared?.success !== true) throw prepareError || new Error('WITHDRAWAL_APPROVAL_FAILED');
+    const restoreManualReview = async (reason) => {
+      await supabase.rpc('admin_return_withdrawal_to_manual_review_v1', { p_reference: reference, p_reason: reason });
+    };
+    const payoutConfig = getPayoutWorkerConfiguration();
+    if (!payoutConfig) {
+      await restoreManualReview('admin_approval_config_unavailable');
+      return res.status(503).json({ success: false, error: 'PAYOUTS_UNAVAILABLE' });
+    }
+    const { error: attemptError } = await supabase.rpc('mark_wallet_withdrawal_attempt_started_v2', { p_reference: reference });
+    if (attemptError) {
+      await restoreManualReview('admin_approval_attempt_failed');
+      throw attemptError;
+    }
+    let provider;
+    let response;
+    try {
+      response = await requestPayoutWorker({
+        config: payoutConfig,
+        operation: 'initiate',
+        payload: {
+          account_bank: prepared.bank_code,
+          account_number: prepared.account_number,
+          amount: prepared.amount,
+          narration: 'Plugsy Wallet Withdrawal',
+          currency: 'NGN',
+          debit_currency: 'NGN',
+          reference,
+          callback_url: `${payoutConfig.callbackOrigin}/api/wallet?action=transfer-webhook`,
+        },
+      });
+      provider = await response.json().catch(() => null);
+    } catch {
+      await restoreManualReview('admin_approval_response_uncertain');
+      return res.status(503).json({ success: false, error: 'PAYOUT_CONFIRMATION_REQUIRED' });
+    }
+    const providerTransactionId = textValue(provider?.data?.id);
+    if (!response.ok || !providerTransactionId) {
+      await restoreManualReview(response?.ok ? 'admin_approval_response_uncertain' : 'admin_approval_rejected');
+      return res.status(503).json({ success: false, error: response?.ok ? 'PAYOUT_CONFIRMATION_REQUIRED' : 'PAYOUT_REJECTED' });
+    }
+    const { data: submitted, error: submissionError } = await supabase.rpc('mark_wallet_withdrawal_submitted_v2', {
+      p_reference: reference,
+      p_provider_transaction_id: providerTransactionId,
+      p_provider_status: textValue(provider?.data?.status) || 'submitted',
+    });
+    if (submissionError || submitted?.success !== true) {
+      await restoreManualReview('admin_approval_submission_uncertain');
+      return res.status(503).json({ success: false, error: 'PAYOUT_CONFIRMATION_REQUIRED' });
+    }
+    return res.status(200).json({ success: true, action, reference, pending: true });
+  } catch (error) {
+    console.error('[admin-manual-withdrawal] action failed:', error?.message || error);
+    return res.status(503).json({ success: false, error: 'MANUAL_WITHDRAWAL_ACTION_FAILED' });
+  }
+}
+
 async function handleListPortfolioPurchases(req, res) {
   try {
     const supabase = getClient();
@@ -1991,6 +2079,7 @@ export default async function handler(req, res) {
   if (action === "broadcast-email") return await handleBroadcastEmail(req, res)
   if (action === "list-admins") return await handleListAdmins(req, res)
   if (action === "reconcile-wallet-funding") return await handleReconcileWalletFunding(req, res)
+  if (action === "manual-withdrawal-action") return await handleManualWithdrawalAction(req, res)
   if (action === "add") return await handleAdd(req, res)
   if (action === "update") return await handleUpdate(req, res)
   if (action === "delete") return await handleDelete(req, res)

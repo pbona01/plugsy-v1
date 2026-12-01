@@ -402,6 +402,7 @@ export default function Admin() {
   }, [activeTab, getToken]);
 
   const [withdrawalsLoading, setWithdrawalsLoading] = useState(false);
+  const [withdrawalActionBusy, setWithdrawalActionBusy] = useState<string | null>(null);
 
   const fetchWithdrawals = async () => {
     setWithdrawalsLoading(true);
@@ -426,6 +427,34 @@ export default function Admin() {
       setFetchErrors(prev => ({ ...prev, withdrawals: true }));
     } finally {
       setWithdrawalsLoading(false);
+    }
+  };
+
+  const handleManualWithdrawalAction = async (withdrawal: any, action: 'approve' | 'reverse' | 'seize') => {
+    const amount = `₦${Number(withdrawal.amount || 0).toLocaleString()}`;
+    const copy = {
+      approve: `Approve ${amount} for payout to ${withdrawal.account_name || 'this bank account'}? This sends the bank transfer and cannot be undone after submission.`,
+      reverse: `Return ${amount} plus its withdrawal fee to this user's withdrawable wallet? No bank transfer will be sent.`,
+      seize: `Seize the held withdrawal funds and block future withdrawals for this wallet? This does not return the held amount and should only be used for confirmed fraud or policy violations.`,
+    };
+    if (!window.confirm(copy[action])) return;
+    setWithdrawalActionBusy(`${withdrawal.reference}:${action}`);
+    try {
+      const token = await getToken();
+      if (!token) throw new Error('Admin authentication is required.');
+      const response = await fetch('/api/admin?action=manual-withdrawal-action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ reference: withdrawal.reference, action }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.success) throw new Error(result?.error || 'Withdrawal action failed.');
+      toast.success(action === 'approve' ? 'Withdrawal approved and submitted for payout.' : action === 'reverse' ? 'Funds returned to the user’s withdrawable wallet.' : 'Funds seized and wallet withdrawals blocked.');
+      await fetchWithdrawals();
+    } catch (error: any) {
+      toast.error(error?.message || 'Withdrawal action failed.');
+    } finally {
+      setWithdrawalActionBusy(null);
     }
   };
 
@@ -2644,6 +2673,34 @@ export default function Admin() {
                                       <span className="font-mono normal-case tracking-normal break-all">
                                         {w.reference || 'Reference unavailable'}
                                       </span>
+                                      {withdrawalSubTab === 'manual_review' && manualReview && (
+                                        <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                                          <button
+                                            type="button"
+                                            disabled={Boolean(withdrawalActionBusy)}
+                                            onClick={() => void handleManualWithdrawalAction(w, 'approve')}
+                                            className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-black transition hover:bg-emerald-400 disabled:opacity-50"
+                                          >
+                                            {withdrawalActionBusy === `${w.reference}:approve` ? 'Submitting…' : 'Approve payout'}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={Boolean(withdrawalActionBusy)}
+                                            onClick={() => void handleManualWithdrawalAction(w, 'reverse')}
+                                            className="rounded-lg border border-brand-accent/40 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-brand-accent transition hover:bg-brand-accent/10 disabled:opacity-50"
+                                          >
+                                            {withdrawalActionBusy === `${w.reference}:reverse` ? 'Reversing…' : 'Return to wallet'}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={Boolean(withdrawalActionBusy)}
+                                            onClick={() => void handleManualWithdrawalAction(w, 'seize')}
+                                            className="rounded-lg border border-red-500/50 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-red-500 transition hover:bg-red-500/10 disabled:opacity-50"
+                                          >
+                                            {withdrawalActionBusy === `${w.reference}:seize` ? 'Seizing…' : 'Seize + block'}
+                                          </button>
+                                        </div>
+                                      )}
                                     </div>
                                   </td>
                                 )}

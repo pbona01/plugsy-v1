@@ -1102,19 +1102,22 @@ export const resolvePayoutWorkerConfiguration = ({
   };
 };
 
-const payoutWorkerConfig = (res) => {
-  const config = resolvePayoutWorkerConfiguration({
+export const getPayoutWorkerConfiguration = () =>
+  resolvePayoutWorkerConfiguration({
     enabled: process.env.PAYOUT_WORKER_ENABLED,
     workerUrl: process.env.PAYOUT_WORKER_URL,
     hmacSecret: process.env.PAYOUT_WORKER_HMAC_SECRET,
     callbackOrigin: process.env.PAYOUT_CALLBACK_ORIGIN,
   });
+
+const payoutWorkerConfig = (res) => {
+  const config = getPayoutWorkerConfiguration();
   if (config) return config;
   pauseWithdrawals(res);
   return null;
 };
 
-const requestPayoutWorker = async ({
+export const requestPayoutWorker = async ({
   config,
   operation,
   payload,
