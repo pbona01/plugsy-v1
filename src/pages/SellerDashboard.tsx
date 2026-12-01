@@ -12,7 +12,6 @@ import { PlugsyOrb } from "../components/mascot/PlugsyOrb";
 
 type Tab = "home" | "products" | "orders" | "affiliate" | "setup" | "integrations";
 const money = (n: number) => `₦${Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
-const MARKETPLACE_TUTORIAL_VIDEO = "/marketplace-how-to-sell.mp4";
 const emptyForm = {
   title: "",
   summary: "",
@@ -702,7 +701,6 @@ function PublicSellingNextStep({ seller, premiumActive, verified, listings, onPr
 function Home({ listings, sales, metrics, top, milestones, leaderboard, create, products, viewOrders }: any) {
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [milestonesOpen, setMilestonesOpen] = useState(false);
-  const [marketplaceTutorialOpen, setMarketplaceTutorialOpen] = useState(false);
   const currentSeller = leaderboard?.find((leader: any) => leader.isCurrentSeller);
   const milestoneJourney = useMemo(() => {
     const totalSales = Number(milestones?.totalSalesValue || 0);
@@ -759,14 +757,9 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
                 {sales.length} sales · {metrics.buyers} customers
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setMarketplaceTutorialOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-brand-accent/35 bg-brand-accent/10 px-4 text-xs font-black text-brand-accent transition hover:bg-brand-accent hover:text-white">
-                <Video size={16} /> How to sell
-              </button>
-              <button onClick={products} className="h-11 rounded-xl border border-brand-border px-4 text-xs font-black">
-                Manage products
-              </button>
-            </div>
+            <button onClick={products} className="h-11 rounded-xl border border-brand-border px-4 text-xs font-black">
+              Manage products
+            </button>
           </div>
         </section>
       )}
@@ -854,35 +847,6 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
           )}
         </div>
       </section>
-      <AnimatePresence>
-        {marketplaceTutorialOpen && (
-          <motion.div
-            className="fixed inset-0 z-[80] flex items-end bg-black/70 p-3 backdrop-blur-sm sm:items-center sm:justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setMarketplaceTutorialOpen(false)}
-          >
-            <motion.section
-              role="dialog"
-              aria-modal="true"
-              aria-label="Marketplace selling tutorial"
-              className="w-full max-w-3xl rounded-[28px] border border-brand-border bg-brand-surface p-5 shadow-2xl sm:p-6"
-              initial={{ opacity: 0, y: 28, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 28, scale: 0.98 }}
-              transition={{ duration: 0.2 }}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="mb-4 flex items-start justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-accent/10 text-brand-accent"><Video size={19} /></span><div><h2 className="font-black">How to sell on Marketplace</h2><p className="mt-1 text-xs text-brand-text-secondary">Watch the guide for listing, publishing, and selling your product.</p></div></div>
-                <button type="button" onClick={() => setMarketplaceTutorialOpen(false)} aria-label="Close tutorial" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-brand-border text-brand-text-secondary transition hover:text-brand-text"><X size={18} /></button>
-              </div>
-              <div className="aspect-video overflow-hidden rounded-2xl border border-brand-border bg-black"><video src={MARKETPLACE_TUTORIAL_VIDEO} controls autoPlay preload="metadata" playsInline className="h-full w-full object-contain" /></div>
-            </motion.section>
-          </motion.div>
-        )}
-      </AnimatePresence>
       <AnimatePresence>
         {milestonesOpen && (
           <motion.div
