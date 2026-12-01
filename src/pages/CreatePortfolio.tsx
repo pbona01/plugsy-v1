@@ -23,6 +23,8 @@ import { getStableIdempotencyKey, clearStableIdempotencyKey } from "../utils/ide
 import { loadSavedPurchaseCode, validatePurchaseCode as validatePurchaseCodeRequest } from "../lib/purchaseCodeProfile";
 import { trackPortfolioPurchaseConversion } from "../utils/portfolioAds";
 
+const PORTFOLIO_TUTORIAL_VIDEO = "/portfolio-how-to-buy.mp4";
+
 export interface PairedCategory {
   id: string;
   name: string;
@@ -894,7 +896,7 @@ export function CreatePortfolio() {
             </p>
             <div className="relative aspect-video rounded-xl overflow-hidden border border-brand-border bg-black/50 shadow-inner group">
               <video 
-                src="https://res.cloudinary.com/doit6oaze/video/upload/v1782271767/VID-20260623-WA0135_merzzf.mp4" 
+                src={PORTFOLIO_TUTORIAL_VIDEO}
                 controls 
                 preload="metadata"
                 playsInline
@@ -1021,7 +1023,7 @@ export function CreatePortfolio() {
 
               <div className="relative aspect-video rounded-xl overflow-hidden border border-brand-border bg-black shadow-inner">
                 <video
-                  src="https://res.cloudinary.com/doit6oaze/video/upload/v1782271767/VID-20260623-WA0135_merzzf.mp4"
+                  src={PORTFOLIO_TUTORIAL_VIDEO}
                   controls
                   autoPlay
                   preload="metadata"
