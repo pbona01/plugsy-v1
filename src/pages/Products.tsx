@@ -12,6 +12,8 @@ import {
   Shield,
   CheckCircle2,
   Award,
+  Store,
+  Link2,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { chatService } from "../services/chatService";
@@ -499,6 +501,34 @@ export default function Products() {
                     </span>
                   </LiquidGlass>
                 </motion.div>
+              </motion.div>
+              <motion.div
+                className="card-premium group flex min-w-0 flex-col border-brand-accent/35 p-3 sm:p-6 lg:p-8"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.08 }}
+              >
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-accent/10 sm:mb-6 sm:h-14 sm:w-14 sm:rounded-2xl">
+                  <Store size={24} className="text-brand-accent" />
+                </div>
+                <h3 className="mb-2 text-sm font-black uppercase leading-tight tracking-tighter sm:text-xl">Marketplace</h3>
+                <p className="mb-4 line-clamp-3 text-[10px] leading-4 text-brand-text-secondary sm:mb-6 sm:text-sm sm:leading-5">Explore digital products from Plugsy creators, or start selling your own work.</p>
+                <ul className="mb-4 mt-2 flex-1 space-y-2 sm:mb-8 sm:mt-4 sm:space-y-3"><li className="flex items-start gap-1.5 text-[9px] sm:gap-3 sm:text-sm"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-brand-accent" /><span className="text-brand-text/90 leading-tight">Protected digital purchases</span></li><li className="flex items-start gap-1.5 text-[9px] sm:gap-3 sm:text-sm"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-brand-accent" /><span className="text-brand-text/90 leading-tight">Sell products from one workspace</span></li></ul>
+                <LiquidGlass button chromaticAberration={2} onClick={() => navigate("/marketplace")} className="btn-primary mt-auto w-full !px-2 !py-3 text-center text-[9px] font-black uppercase tracking-wider sm:!py-4 sm:text-xs sm:tracking-widest"><span className="flex items-center justify-center gap-2">Explore Marketplace <ArrowRight size={16} /></span></LiquidGlass>
+              </motion.div>
+              <motion.div
+                className="card-premium group flex min-w-0 flex-col border-brand-accent/35 p-3 sm:p-6 lg:p-8"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.12 }}
+              >
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-accent/10 sm:mb-6 sm:h-14 sm:w-14 sm:rounded-2xl">
+                  <Link2 size={24} className="text-brand-accent" />
+                </div>
+                <h3 className="mb-2 text-sm font-black uppercase leading-tight tracking-tighter sm:text-xl">OneLink</h3>
+                <p className="mb-4 line-clamp-3 text-[10px] leading-4 text-brand-text-secondary sm:mb-6 sm:text-sm sm:leading-5">Create one clean link for your portfolio, products, contact details, and everywhere people can find you.</p>
+                <ul className="mb-4 mt-2 flex-1 space-y-2 sm:mb-8 sm:mt-4 sm:space-y-3"><li className="flex items-start gap-1.5 text-[9px] sm:gap-3 sm:text-sm"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-brand-accent" /><span className="text-brand-text/90 leading-tight">Add your portfolio and products</span></li><li className="flex items-start gap-1.5 text-[9px] sm:gap-3 sm:text-sm"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-brand-accent" /><span className="text-brand-text/90 leading-tight">Share one memorable profile link</span></li></ul>
+                <LiquidGlass button chromaticAberration={2} onClick={() => navigate(userId ? "/onelink" : "/login?redirect=/onelink")} className="btn-primary mt-auto w-full !px-2 !py-3 text-center text-[9px] font-black uppercase tracking-wider sm:!py-4 sm:text-xs sm:tracking-widest"><span className="flex items-center justify-center gap-2">Open OneLink <ArrowRight size={16} /></span></LiquidGlass>
               </motion.div>
             </>
           ) : (

@@ -1918,15 +1918,24 @@ async function handleFinancialDashboard(req, res) {
     const writer = await requireVerifiedAdmin(req, res, supabase);
     if (!writer) return;
 
+    // Wallets are deliberately paginated: the finance team can load every
+    // account without making one request large enough to slow the dashboard.
+    const requestedOffset = Number(req.query?.usersOffset ?? 0);
+    const requestedLimit = Number(req.query?.usersLimit ?? ADMIN_DASHBOARD_PAGE_SIZE);
+    const usersOffset = Number.isFinite(requestedOffset) ? Math.max(0, Math.floor(requestedOffset)) : 0;
+    const usersLimit = Number.isFinite(requestedLimit)
+      ? Math.min(ADMIN_DASHBOARD_PAGE_SIZE, Math.max(25, Math.floor(requestedLimit)))
+      : ADMIN_DASHBOARD_PAGE_SIZE;
+
     // Aggregates run in PostgreSQL. The dashboard only receives a bounded
     // recent ledger and balance page, rather than every financial row.
     const [summaryResult, profilesResult, transactionsResult] = await Promise.all([
       supabase.rpc("admin_financial_summary_v1"),
       supabase
         .from("profiles")
-        .select("id, email, full_name, balance, clerk_id, created_at")
+        .select("id, email, full_name, balance, clerk_id, created_at", { count: "exact" })
         .order("created_at", { ascending: false })
-        .limit(ADMIN_DASHBOARD_PAGE_SIZE),
+        .range(usersOffset, usersOffset + usersLimit - 1),
       supabase
         .from("wallet_transactions")
         .select("id,user_id,user_email,reference,type,amount,status,metadata,created_at")
@@ -1944,6 +1953,9 @@ async function handleFinancialDashboard(req, res) {
       pendingFundingEstimate: Number(summary.pending_withdrawal_total || 0),
       pendingWithdrawalCount: Number(summary.pending_withdrawal_count || 0),
       users: profilesResult.data || [],
+      usersTotal: Number(profilesResult.count || 0),
+      usersOffset,
+      usersHasMore: usersOffset + (profilesResult.data || []).length < Number(profilesResult.count || 0),
       transactions: transactionsResult.data || [],
       pageSize: ADMIN_DASHBOARD_PAGE_SIZE,
     });

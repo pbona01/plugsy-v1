@@ -288,22 +288,28 @@ export default function Admin() {
     pendingFundingEstimate: number;
     pendingWithdrawalCount: number;
     users: any[];
+    usersTotal: number;
+    usersHasMore: boolean;
     transactions: any[];
   } | null>(null);
   const [financialLoading, setFinancialLoading] = useState(false);
+  const [financialLoadingMore, setFinancialLoadingMore] = useState(false);
   const [financialError, setFinancialError] = useState<string | null>(null);
   const [financialSearch, setFinancialSearch] = useState('');
   const [reconcilingFundingReference, setReconcilingFundingReference] = useState<string | null>(null);
 
-  const fetchFinancialData = async () => {
-    setFinancialLoading(true);
+  const fetchFinancialData = async (appendUsers = false) => {
+    if (appendUsers) setFinancialLoadingMore(true);
+    else setFinancialLoading(true);
     setFinancialError(null);
     try {
       const token = await getToken();
       if (!token) return;
       await setSupabaseAuth(getToken, true);
 
-      const res = await fetch("/api/admin?action=financial-dashboard", {
+      const usersOffset = appendUsers ? financialData?.users.length || 0 : 0;
+
+      const res = await fetch(`/api/admin?action=financial-dashboard&usersOffset=${usersOffset}&usersLimit=250`, {
         headers: {
           Authorization: `Bearer ${token}`,
         }
@@ -311,18 +317,21 @@ export default function Admin() {
       const data = await res.json();
       if (!data.success) throw new Error(data.error);
 
-      setFinancialData({
+      setFinancialData((current) => ({
         totalLiquidity: data.totalLiquidity,
         pendingFundingEstimate: data.pendingFundingEstimate,
         pendingWithdrawalCount: data.pendingWithdrawalCount || 0,
-        users: data.users || [],
-        transactions: data.transactions || []
-      });
+        users: appendUsers ? [...(current?.users || []), ...(data.users || [])] : (data.users || []),
+        usersTotal: data.usersTotal || 0,
+        usersHasMore: Boolean(data.usersHasMore),
+        transactions: appendUsers ? (current?.transactions || []) : (data.transactions || [])
+      }));
     } catch (err: any) {
       console.error("Failed to fetch financial data:", err);
       setFinancialError(err.message || "Failed to load financial records.");
     } finally {
       setFinancialLoading(false);
+      setFinancialLoadingMore(false);
     }
   };
 
@@ -2365,7 +2374,7 @@ export default function Admin() {
                           />
                         </div>
                       </div>
-                      <p className="text-[10px] text-brand-text-secondary">Showing the most recent {financialData?.users?.length || 0} wallet accounts.</p>
+                      <p className="text-[10px] text-brand-text-secondary">Showing {financialData?.users?.length || 0} of {financialData?.usersTotal || 0} wallet accounts. Load more to view every user.</p>
                       <div className="overflow-x-auto rounded-2xl border border-brand-border bg-brand-surface">
                         <table className="w-full text-left">
                           <thead className="border-b border-brand-border bg-brand-text/5 text-brand-text-secondary">
@@ -2414,6 +2423,19 @@ export default function Admin() {
                           </tbody>
                         </table>
                       </div>
+                      {financialData?.usersHasMore && (
+                        <div className="pt-1 text-center">
+                          <button
+                            type="button"
+                            disabled={financialLoadingMore}
+                            onClick={() => void fetchFinancialData(true)}
+                            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-brand-accent/40 px-5 text-xs font-black text-brand-accent transition hover:bg-brand-accent/10 disabled:opacity-50"
+                          >
+                            {financialLoadingMore ? <Loader2 size={15} className="animate-spin" /> : null}
+                            {financialLoadingMore ? "Loading wallet accounts…" : "Load more wallet accounts"}
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* General Transaction History */}
