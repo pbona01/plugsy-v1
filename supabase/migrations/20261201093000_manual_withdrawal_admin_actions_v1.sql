@@ -28,7 +28,8 @@ declare
 begin
   select * into v_withdrawal from public.withdrawals where reference = p_reference for update;
   if not found then raise exception using errcode = 'P0002', message = 'WITHDRAWAL_NOT_FOUND'; end if;
-  if v_withdrawal.status <> 'manual_review' then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_IN_MANUAL_REVIEW'; end if;
+  if v_withdrawal.status not in ('manual_review', 'reserved') then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_IN_MANUAL_REVIEW'; end if;
+  if v_withdrawal.status = 'reserved' and coalesce(v_withdrawal.amount, 0) < 2000000 then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_HIGH_VALUE'; end if;
   if v_withdrawal.provider_transaction_id is not null
      or coalesce(v_withdrawal.provider_status, '') ~* '(submission|submitted|unknown|ambiguous|uncertain)' then
     raise exception using errcode = '55000', message = 'WITHDRAWAL_PROVIDER_STATE_UNCERTAIN';
@@ -79,7 +80,8 @@ declare
 begin
   select * into v_withdrawal from public.withdrawals where reference = p_reference for update;
   if not found then raise exception using errcode = 'P0002', message = 'WITHDRAWAL_NOT_FOUND'; end if;
-  if v_withdrawal.status <> 'manual_review' then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_IN_MANUAL_REVIEW'; end if;
+  if v_withdrawal.status not in ('manual_review', 'reserved') then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_IN_MANUAL_REVIEW'; end if;
+  if v_withdrawal.status = 'reserved' and coalesce(v_withdrawal.amount, 0) < 2000000 then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_HIGH_VALUE'; end if;
   if v_withdrawal.provider_transaction_id is not null
      or coalesce(v_withdrawal.provider_status, '') ~* '(submission|submitted|unknown|ambiguous|uncertain)' then
     raise exception using errcode = '55000', message = 'WITHDRAWAL_PROVIDER_STATE_UNCERTAIN';
@@ -115,7 +117,8 @@ declare
 begin
   select * into v_withdrawal from public.withdrawals where reference = p_reference for update;
   if not found then raise exception using errcode = 'P0002', message = 'WITHDRAWAL_NOT_FOUND'; end if;
-  if v_withdrawal.status <> 'manual_review' then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_IN_MANUAL_REVIEW'; end if;
+  if v_withdrawal.status not in ('manual_review', 'reserved') then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_IN_MANUAL_REVIEW'; end if;
+  if v_withdrawal.status = 'reserved' and coalesce(v_withdrawal.amount, 0) < 2000000 then raise exception using errcode = '55000', message = 'WITHDRAWAL_NOT_HIGH_VALUE'; end if;
   if v_withdrawal.provider_transaction_id is not null
      or coalesce(v_withdrawal.provider_status, '') ~* '(submission|submitted|unknown|ambiguous|uncertain)' then
     raise exception using errcode = '55000', message = 'WITHDRAWAL_PROVIDER_STATE_UNCERTAIN';

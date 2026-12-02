@@ -2606,7 +2606,7 @@ export default function Admin() {
                       {(() => {
                         const isManualReviewRow = (w: any) =>
                           w.status === 'manual_review' ||
-                          (w.status === 'pending' && Number(w.amount || 0) >= 2_000_000) ||
+                          (['reserved', 'pending'].includes(String(w.status || '').toLowerCase()) && Number(w.amount || 0) >= 2_000_000) ||
                           String(w.provider_status || '').toLowerCase().includes('manual_review') ||
                           String(w.provider_status || '').toLowerCase().includes('ambiguous') ||
                           String(w.provider_status || '').toLowerCase().includes('unknown');
@@ -2659,6 +2659,34 @@ export default function Admin() {
                                   >
                                     {manualReview ? 'manual_review' : w.status}
                                   </span>
+                                  {withdrawalSubTab === 'manual_review' && manualReview && (
+                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                      <button
+                                        type="button"
+                                        disabled={Boolean(withdrawalActionBusy)}
+                                        onClick={() => void handleManualWithdrawalAction(w, 'approve')}
+                                        className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        {withdrawalActionBusy === `${w.reference}:approve` ? 'Submitting…' : 'Approve payout'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={Boolean(withdrawalActionBusy)}
+                                        onClick={() => void handleManualWithdrawalAction(w, 'reverse')}
+                                        className="rounded-lg border border-brand-accent/40 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-brand-accent transition hover:bg-brand-accent/10 disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        {withdrawalActionBusy === `${w.reference}:reverse` ? 'Reversing…' : 'Return to wallet'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={Boolean(withdrawalActionBusy)}
+                                        onClick={() => void handleManualWithdrawalAction(w, 'seize')}
+                                        className="rounded-lg border border-red-500/50 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-red-500 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+                                      >
+                                        {withdrawalActionBusy === `${w.reference}:seize` ? 'Seizing…' : 'Seize + block'}
+                                      </button>
+                                    </div>
+                                  )}
                                 </td>
                                 {withdrawalSubTab !== 'history' && (
                                   <td className="p-4 sm:p-6 text-right">
@@ -2673,34 +2701,6 @@ export default function Admin() {
                                       <span className="font-mono normal-case tracking-normal break-all">
                                         {w.reference || 'Reference unavailable'}
                                       </span>
-                                      {withdrawalSubTab === 'manual_review' && manualReview && (
-                                        <div className="mt-2 flex flex-wrap justify-end gap-1.5">
-                                          <button
-                                            type="button"
-                                            disabled={Boolean(withdrawalActionBusy)}
-                                            onClick={() => void handleManualWithdrawalAction(w, 'approve')}
-                                            className="rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-black transition hover:bg-emerald-400 disabled:opacity-50"
-                                          >
-                                            {withdrawalActionBusy === `${w.reference}:approve` ? 'Submitting…' : 'Approve payout'}
-                                          </button>
-                                          <button
-                                            type="button"
-                                            disabled={Boolean(withdrawalActionBusy)}
-                                            onClick={() => void handleManualWithdrawalAction(w, 'reverse')}
-                                            className="rounded-lg border border-brand-accent/40 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-brand-accent transition hover:bg-brand-accent/10 disabled:opacity-50"
-                                          >
-                                            {withdrawalActionBusy === `${w.reference}:reverse` ? 'Reversing…' : 'Return to wallet'}
-                                          </button>
-                                          <button
-                                            type="button"
-                                            disabled={Boolean(withdrawalActionBusy)}
-                                            onClick={() => void handleManualWithdrawalAction(w, 'seize')}
-                                            className="rounded-lg border border-red-500/50 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-red-500 transition hover:bg-red-500/10 disabled:opacity-50"
-                                          >
-                                            {withdrawalActionBusy === `${w.reference}:seize` ? 'Seizing…' : 'Seize + block'}
-                                          </button>
-                                        </div>
-                                      )}
                                     </div>
                                   </td>
                                 )}
