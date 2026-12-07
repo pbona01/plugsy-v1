@@ -1462,7 +1462,7 @@ function Wizard({ open, step, setStep, form, setForm, editing, listings, busy, c
           </motion.section>
         </motion.div>
       )}
-      <style>{`.seller-field input,.seller-field select,.seller-field textarea{width:100%;border:1px solid var(--brand-border,rgba(128,128,128,.28));border-radius:13px;background:var(--brand-surface,transparent);padding:12px 14px;font-size:14px;outline:none}.seller-field input:focus,.seller-field select:focus,.seller-field textarea:focus{border-color:var(--brand-accent,#1677ff)}`}</style>
+      <style>{`.seller-field{min-width:0}.seller-field input,.seller-field select,.seller-field textarea{box-sizing:border-box;min-width:0;width:100%;max-width:100%;border:1px solid var(--brand-border,rgba(128,128,128,.28));border-radius:13px;background:var(--brand-surface,transparent);padding:12px 14px;font-size:14px;outline:none}.seller-field input[type="datetime-local"]{font-size:clamp(12px,3.5vw,14px)}.seller-field input:focus,.seller-field select:focus,.seller-field textarea:focus{border-color:var(--brand-accent,#1677ff)}`}</style>
     </AnimatePresence>
   );
 }
