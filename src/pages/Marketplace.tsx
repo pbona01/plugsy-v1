@@ -61,6 +61,9 @@ type Listing = {
   description: string;
   category: string;
   price: number;
+  originalPrice?: number | null;
+  salePrice?: number | null;
+  saleEndsAt?: string | null;
   currency: string;
   coverImageUrl?: string | null;
   deliveryLabel: string;
@@ -89,6 +92,8 @@ type WorkspaceListing = {
   cover_image_url?: string | null;
   category: string;
   price: number;
+  sale_price?: number | null;
+  sale_ends_at?: string | null;
   visibility: "private" | "public";
   status: "draft" | "published" | "paused" | "archived";
   private_access_token: string;
@@ -118,6 +123,14 @@ const categoryLabel = (category: string) =>
     : category.replace(/[_-]/g, " ");
 const formatNaira = (value: number) =>
   `₦${Number(value || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
+const saleTimeLeft = (endsAt?: string | null) => {
+  const seconds = Math.max(0, Math.floor((new Date(endsAt || 0).getTime() - Date.now()) / 1000));
+  if (!seconds) return null;
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  const minutes = Math.floor((seconds % 3_600) / 60);
+  return days ? `${days}d ${hours}h left` : `${hours}h ${String(minutes).padStart(2, "0")}m left`;
+};
 const host = getSiteOrigin();
 
 const emptyForm = {
@@ -147,6 +160,7 @@ export default function Marketplace() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const [, setSaleClock] = useState(0);
   const sharedProductId = searchParams.get("product");
   const { accessToken } = useParams<{ accessToken?: string }>();
   const { userId, getToken } = useAuth();
@@ -189,6 +203,12 @@ export default function Marketplace() {
     "checking" | "required" | "accepted" | "unavailable"
   >("checking");
   const [rulesChecked, setRulesChecked] = useState(false);
+
+  useEffect(() => {
+    if (!listings.some((listing) => listing.saleEndsAt)) return;
+    const interval = window.setInterval(() => setSaleClock((value) => value + 1), 1_000);
+    return () => window.clearInterval(interval);
+  }, [listings]);
   const [acceptingRules, setAcceptingRules] = useState(false);
   const [marketplaceTutorialOpen, setMarketplaceTutorialOpen] = useState(false);
 
@@ -212,6 +232,8 @@ export default function Marketplace() {
       description: listing.description || "",
       category: listing.category,
       price: String(listing.price),
+      salePrice: listing.sale_price == null ? "" : String(listing.sale_price),
+      saleEndsAt: listing.sale_ends_at ? String(listing.sale_ends_at).slice(0, 16) : "",
       coverImageUrl: listing.cover_image_url || "",
       deliveryUrl: listing.delivery_url || "",
       deliveryLabel: listing.delivery_label,
@@ -870,8 +892,10 @@ export default function Marketplace() {
                           </button>
                         </div>
                         <div className="mt-auto flex items-end justify-between gap-2 pt-4">
-                          <span className="min-w-0 text-sm font-black text-brand-text sm:text-xl">
-                            {formatNaira(listing.price)}
+                          <span className="min-w-0">
+                            {listing.originalPrice && <span className="mr-1.5 text-[10px] font-bold text-brand-text-secondary line-through sm:text-xs">{formatNaira(listing.originalPrice)}</span>}
+                            <span className="text-sm font-black text-brand-text sm:text-xl">{formatNaira(listing.price)}</span>
+                            {listing.saleEndsAt && <span className="mt-1 block text-[9px] font-black uppercase tracking-wide text-rose-400">Sale · {saleTimeLeft(listing.saleEndsAt) || "ending"}</span>}
                           </span>
                           <Link
                             to={`/marketplace/product/${listing.id}`}

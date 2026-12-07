@@ -18,6 +18,8 @@ const emptyForm = {
   description: "",
   category: "templates",
   price: "",
+  salePrice: "",
+  saleEndsAt: "",
   coverImageUrl: "",
   deliveryUrl: "",
   deliveryLabel: "Open product",
@@ -178,6 +180,8 @@ export default function SellerDashboard() {
             description: item.description || "",
             category: item.category,
             price: String(item.price),
+            salePrice: item.sale_price == null ? "" : String(item.sale_price),
+            saleEndsAt: item.sale_ends_at ? String(item.sale_ends_at).slice(0, 16) : "",
             coverImageUrl: item.cover_image_url || "",
             deliveryUrl: item.delivery_url || "",
             deliveryLabel: item.delivery_label || "Open product",
@@ -1011,7 +1015,7 @@ function ProductList({ listings, busy, create, edit, status, copyLink, publishPu
               <span className={`rounded-full px-2 py-1 text-[8px] font-black uppercase ${p.status === "published" ? "bg-emerald-500/10 text-emerald-500" : "bg-brand-bg text-brand-text-secondary"}`}>{p.status}</span>
             </div>
             <p className="mt-1 text-xs text-brand-text-secondary">
-              {money(p.price)} · {p.visibility === "private" ? "Private link" : "Public marketplace"}
+              {p.sale_price && p.sale_ends_at && new Date(p.sale_ends_at).getTime() > Date.now() ? <><span className="mr-1 line-through">{money(p.price)}</span><span className="font-black text-rose-400">{money(p.sale_price)} sale</span> · </> : `${money(p.price)} · `}{p.visibility === "private" ? "Private link" : "Public marketplace"}
             </p>
             {p.visibility === "private" && (
               <>
@@ -1227,6 +1231,14 @@ function Wizard({ open, step, setStep, form, setForm, editing, listings, busy, c
                     <Field label="Price (₦)">
                       <input type="number" min="100" value={form.price} onChange={(e) => put("price", e.target.value)} placeholder="5000" />
                     </Field>
+                  </div>
+                  <div className="rounded-2xl border border-brand-accent/25 bg-brand-accent/[.04] p-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2"><div><h3 className="text-sm font-black">Limited-time sale <span className="text-brand-accent">optional</span></h3><p className="mt-1 text-xs leading-5 text-brand-text-secondary">Buyers see the regular price, your discounted price and a live countdown. It returns to the regular price automatically.</p></div></div>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      <Field label="Sale price (₦)"><input type="number" min="100" value={form.salePrice} onChange={(e) => put("salePrice", e.target.value)} placeholder="4000" /></Field>
+                      <Field label="Sale ends"><input type="datetime-local" value={form.saleEndsAt} onChange={(e) => put("saleEndsAt", e.target.value)} /></Field>
+                    </div>
+                    {(form.salePrice || form.saleEndsAt) && <p className="mt-3 text-[11px] font-semibold text-brand-text-secondary">Set both fields. The sale price must be lower than {money(form.price || 0)}.</p>}
                   </div>
                   <Field label="Short summary">
                     <input maxLength={220} value={form.summary} onChange={(e) => put("summary", e.target.value)} placeholder="What will this help the buyer achieve?" />

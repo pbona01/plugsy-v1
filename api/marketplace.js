@@ -60,8 +60,22 @@ const SELLER_MILESTONE_DEFINITIONS = [
 ];
 const milestoneMetricValue = (milestone, totals) =>
   milestone.metric === 'volume' ? Number(totals?.grossVolume || 0) : Number(totals?.sellerRevenue || 0);
-const listingFields = "id,seller_id,title,slug,summary,description,category,price,currency,cover_image_url,delivery_label,visibility,status,resale_policy,resale_commission_percent,published_at,created_at,updated_at";
+const listingFields = "id,seller_id,title,slug,summary,description,category,price,sale_price,sale_ends_at,currency,cover_image_url,delivery_label,visibility,status,resale_policy,resale_commission_percent,published_at,created_at,updated_at";
 const ownerListingFields = `${listingFields},delivery_url,private_access_token,terms_version,delivery_asset_id`;
+
+const activeSale = (listing, now = Date.now()) => {
+  const normalPrice = Number(listing?.price || 0);
+  const salePrice = Number(listing?.sale_price);
+  const endsAt = Date.parse(listing?.sale_ends_at || "");
+  const active = Number.isFinite(salePrice) && salePrice > 0 && salePrice < normalPrice && Number.isFinite(endsAt) && endsAt > now;
+  return {
+    active,
+    normalPrice,
+    effectivePrice: active ? salePrice : normalPrice,
+    salePrice: active ? salePrice : null,
+    saleEndsAt: active ? listing.sale_ends_at : null,
+  };
+};
 
 const getClient = () => {
   const url = text(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL);
@@ -138,6 +152,10 @@ export const trustScoreForSeller = (seller) => {
 export const canPublishPublicly = (seller, now = Date.now()) => seller?.verification_status === 'verified' && seller?.public_selling_enabled === true && seller?.marketplace_restricted !== true && Date.parse(seller?.public_plan_expires_at || '') > now;
 
 export const publicListing = (listing, seller) => ({
+  ...(() => {
+    const sale = activeSale(listing);
+    return { price: sale.effectivePrice, originalPrice: sale.active ? sale.normalPrice : null, salePrice: sale.salePrice, saleEndsAt: sale.saleEndsAt };
+  })(),
   id: listing.id,
   sellerId: listing.seller_id,
   title: listing.title,
@@ -145,7 +163,6 @@ export const publicListing = (listing, seller) => ({
   summary: listing.summary,
   description: listing.description,
   category: listing.category,
-  price: Number(listing.price || 0),
   currency: listing.currency || "NGN",
   coverImageUrl: listing.cover_image_url || null,
   deliveryLabel: listing.delivery_label || "Open product",
@@ -155,8 +172,9 @@ export const publicListing = (listing, seller) => ({
     const premium = seller.public_selling_enabled === true && Date.parse(seller.public_plan_expires_at || "") > Date.now();
     const percent = premium ? 3 : 6;
     const paidBy = seller.marketplace_fee_paid_by === "seller" ? "seller" : "buyer";
-    const amount = Math.round(Number(listing.price || 0) * percent) / 100;
-    return { percent, paidBy, amount, total: Number(listing.price || 0) + (paidBy === "buyer" ? amount : 0) };
+    const sale = activeSale(listing);
+    const amount = Math.round(sale.effectivePrice * percent) / 100;
+    return { percent, paidBy, amount, total: sale.effectivePrice + (paidBy === "buyer" ? amount : 0) };
   })() : null,
   publishedAt: listing.published_at || null,
   seller: seller ? {
@@ -206,6 +224,10 @@ export const allowedListingPayload = (body) => {
   const description = text(body.description);
   const category = text(body.category).toLowerCase();
   const price = Number(body.price);
+  const rawSalePrice = body.salePrice;
+  const rawSaleEndsAt = text(body.saleEndsAt);
+  const salePrice = rawSalePrice === "" || rawSalePrice === null || rawSalePrice === undefined ? null : Number(rawSalePrice);
+  const saleEndsAt = rawSaleEndsAt ? new Date(rawSaleEndsAt) : null;
   const coverImageUrl = text(body.coverImageUrl);
   const deliveryUrl = text(body.deliveryUrl);
   const deliveryLabel = text(body.deliveryLabel) || "Open product";
@@ -219,6 +241,9 @@ export const allowedListingPayload = (body) => {
   if (description.length < 20) return { error: "Add a product description of at least 20 characters so buyers know exactly what they will receive." };
   if (!/^[a-z0-9_-]{2,48}$/.test(category)) return { error: "Choose a valid category." };
   if (!Number.isFinite(price) || price < 100 || price > 10_000_000) return { error: "Set a price between ₦100 and ₦10,000,000." };
+  if ((salePrice === null) !== !rawSaleEndsAt) return { error: "Add both a sale price and an end date, or leave both blank." };
+  if (salePrice !== null && (!Number.isFinite(salePrice) || salePrice < 100 || salePrice >= price)) return { error: "Your sale price must be at least ₦100 and lower than the normal price." };
+  if (saleEndsAt && (!Number.isFinite(saleEndsAt.getTime()) || saleEndsAt.getTime() <= Date.now())) return { error: "Choose a future date and time for your sale to end." };
   if (coverImageUrl && !isUrl(coverImageUrl)) return { error: "Cover image must be a secure URL." };
   if (deliveryUrl && !isUrl(deliveryUrl)) return { error: "Delivery link must be a secure URL." };
   if (deliveryLabel.length < 2 || deliveryLabel.length > 80) return { error: "Delivery label must be between 2 and 80 characters." };
@@ -229,7 +254,7 @@ export const allowedListingPayload = (body) => {
   }
   return {
     payload: {
-      title, summary, description, category, price, cover_image_url: coverImageUrl || null,
+      title, summary, description, category, price, sale_price: salePrice, sale_ends_at: saleEndsAt ? saleEndsAt.toISOString() : null, cover_image_url: coverImageUrl || null,
       delivery_url: deliveryUrl || null, delivery_label: deliveryLabel, visibility, resale_policy: resalePolicy,
       resale_commission_percent: resalePolicy === 'fixed_percent' ? resaleCommissionPercent : null,
     },
