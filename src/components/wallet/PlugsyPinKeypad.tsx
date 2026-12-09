@@ -40,7 +40,7 @@ export default function PlugsyPinKeypad({
     else if (value.length < 4) onChange(value + key);
   };
 
-  const keyClass = `${compact ? "h-10" : "h-12"} touch-manipulation select-none rounded-xl border border-brand-border bg-brand-background/70 font-black text-brand-text-primary transition hover:border-brand-accent hover:bg-brand-accent/10 active:scale-95 [-webkit-touch-callout:none]`;
+  const keyClass = `${compact ? "h-10" : "h-12"} touch-manipulation select-none rounded-xl border border-brand-border bg-brand-background/70 font-black text-brand-text-primary shadow-[0_2px_0_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:border-brand-accent hover:bg-brand-accent/10 active:translate-y-[1px] active:scale-[0.96] active:shadow-none [-webkit-touch-callout:none]`;
 
   return (
     <div className={`mx-auto w-full select-none border border-brand-accent/20 bg-gradient-to-b from-brand-accent/[.08] to-brand-surface [-webkit-touch-callout:none] [-webkit-user-select:none] ${compact ? "max-w-none rounded-2xl p-3.5 shadow-[0_12px_32px_rgba(22,119,255,.10)]" : "max-w-sm rounded-[28px] p-5 shadow-[0_20px_60px_rgba(22,119,255,.16)]"}`}>
