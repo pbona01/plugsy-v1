@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@clerk/clerk-react";
-import { ArrowLeft, ArrowRight, BadgePercent, CheckCircle2, Clock3, Copy, ExternalLink, Loader2, LockKeyhole, Mail, MessageCircle, Send, ShieldCheck, Star, Store, UserMinus, UserPlus, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgePercent, CheckCircle2, ChevronDown, ChevronUp, Clock3, Copy, ExternalLink, Loader2, LockKeyhole, Mail, MessageCircle, Send, Share2, ShieldCheck, Star, Store, UserMinus, UserPlus, UserRound, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { MarketplaceMark } from "../components/icons/MarketplaceMark";
 import { marketplaceAttempt, clearMarketplaceAttempt } from "../utils/marketplaceAttempt.js";
@@ -58,6 +58,9 @@ export default function MarketplaceProductPage() {
   const [referralOptOut, setReferralOptOut] = useState(false);
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [requestedCommission, setRequestedCommission] = useState("15");
+  const [activeTab, setActiveTab] = useState<"overview" | "reviews" | "more" | "qa">("overview");
+  const [referralExpanded, setReferralExpanded] = useState(false);
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [, setClock] = useState(0);
   const referralInitialized = useRef<string | null>(null);
 
@@ -291,36 +294,659 @@ export default function MarketplaceProductPage() {
   const description = product.description || product.summary || "This creator has not added a description yet.";
   const category = product.category.replace(/[_-]/g, " ");
   const visibleReviews = reviews.filter((review) => reviewFilter === "all" || (reviewFilter === "positive" ? review.rating >= 3 : review.rating < 3));
-  return <main className="min-h-screen overflow-x-hidden bg-brand-bg px-4 pb-24 pt-24 text-brand-text sm:px-6 lg:px-8">
-    <Helmet>
-      <title>{product.title} | Plugsy Marketplace</title>
-      <meta name="description" content={description.slice(0, 180)} />
-      <meta property="og:type" content="product" />
-      <meta property="og:title" content={`${product.title} | Plugsy Marketplace`} />
-      <meta property="og:description" content={description.slice(0, 180)} />
-      {product.coverImageUrl && <meta property="og:image" content={product.coverImageUrl} />}
-    </Helmet>
-    <div className="mx-auto max-w-6xl">
-      <Link to="/marketplace" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-text-secondary transition hover:text-brand-accent"><ArrowLeft size={16} /> Marketplace</Link>
-      <div className="mt-6 grid gap-7 lg:grid-cols-[1.1fr_.9fr]">
-        <section className="min-w-0 overflow-hidden rounded-[2rem] border border-brand-border bg-brand-surface"><div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-brand-accent/30 via-brand-surface to-cyan-400/20">{product.coverImageUrl ? <img src={product.coverImageUrl} alt={product.title} className="h-full w-full object-cover" /> : <MarketplaceMark className="absolute bottom-8 right-8 text-brand-accent/45" size={112} />}<span className="absolute left-5 top-5 rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur">{category}</span></div><div className="p-5 sm:p-8"><div className="flex flex-wrap items-center gap-2">{product.seller.verified && <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-500"><CheckCircle2 size={13} /> Verified seller</span>}</div><div className="mt-4 max-w-sm"><TrustScoreMeter score={product.seller.trustScore} compact /></div><h1 className="mt-5 break-words text-2xl font-black tracking-tight sm:text-5xl">{product.title}</h1>{product.summary && <p className="mt-4 break-words text-base leading-7 text-brand-text-secondary sm:text-lg">{product.summary}</p>}<div className="mt-7 whitespace-pre-wrap break-words text-sm leading-7 text-brand-text-secondary">{description}</div></div></section>
-        <aside className="h-fit min-w-0 rounded-[2rem] border border-brand-border bg-brand-surface p-5 shadow-xl sm:p-8"><p className="text-[10px] font-black uppercase tracking-[.2em] text-brand-accent">Digital product</p>{product.originalPrice && <p className="mt-3 text-sm font-bold text-brand-text-secondary line-through">{formatNaira(product.originalPrice)}</p>}<p className={`${product.originalPrice ? "mt-1" : "mt-3"} text-4xl font-black tracking-tight`}>{formatNaira(product.fee?.total ?? product.price)}</p>{product.saleEndsAt && <p className="mt-3 flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-400/[.07] px-3 py-2 text-xs font-black text-rose-300"><Clock3 size={15}/> Limited-time sale · {saleCountdown(product.saleEndsAt)}</p>}<div className="mt-4 space-y-2 rounded-xl border border-brand-border bg-brand-text/[.025] p-4 text-xs"><div className="flex justify-between gap-3"><span className="text-brand-text-secondary">Product price</span><span className="font-bold">{formatNaira(product.price)}</span></div>{product.fee?.paidBy === 'buyer' && <div className="flex justify-between gap-3"><span className="text-brand-text-secondary">Marketplace fee ({product.fee.percent}%)</span><span className="font-bold">{formatNaira(product.fee.amount)}</span></div>}{product.fee?.paidBy === 'buyer' ? <div className="flex justify-between gap-3 border-t border-brand-border pt-2 font-black"><span>Total today</span><span>{formatNaira(product.fee.total)}</span></div> : <p className="leading-5 text-brand-text-secondary">The seller covers the {product.fee?.percent || 0}% Marketplace fee. You pay the product price shown.</p>}</div><p className="mt-3 text-sm text-brand-text-secondary">One payment · delivered securely after checkout.</p>{product.resalePolicy !== "not_allowed" && <section className="mt-5 rounded-2xl border border-brand-accent/25 bg-brand-accent/[.05] p-4"><div className="flex items-center gap-2"><BadgePercent size={17} className="text-brand-accent"/><h2 className="text-sm font-black">Who referred you?</h2><span className="text-[10px] text-brand-text-secondary">Optional</span></div>{referral ? <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[.06] p-3"><div className="min-w-0"><p className="truncate text-sm font-black">Referred by {referral.name}</p><p className="mt-1 text-[10px] leading-4 text-brand-text-secondary">They earn {referral.commissionPercent}% from the seller. Your total does not change.</p></div><button onClick={removeReferral} aria-label="Remove referral" className="grid h-8 w-8 place-items-center rounded-lg border border-brand-border"><X size={14}/></button></div> : <><div className="mt-3 flex gap-2"><input value={referralInput} onChange={(event)=>{setReferralInput(event.target.value.toUpperCase());setReferralError("");setReferralOptOut(false);}} placeholder="Enter purchase code" className="h-11 min-w-0 flex-1 rounded-xl border border-brand-border bg-brand-bg px-3 text-sm font-bold uppercase outline-none focus:border-brand-accent"/><button disabled={!userId || !referralInput.trim() || referralBusy} onClick={()=>void validateReferral(referralInput)} className="rounded-xl bg-brand-text px-4 text-xs font-black text-brand-bg disabled:opacity-40">{referralBusy?<Loader2 className="animate-spin" size={14}/>:"Apply"}</button></div>{!userId&&<p className="mt-2 text-[10px] text-brand-text-secondary">Sign in to apply a purchase code and credit your referrer.</p>}{referralError&&<p className="mt-2 text-xs font-semibold text-red-500">{referralError}</p>}</>}</section>}<button disabled={buying} onClick={() => void buyWithWallet()} className="btn-primary mt-7 flex h-13 w-full items-center justify-center gap-2 px-5 text-xs font-black uppercase tracking-wider disabled:opacity-60">{buying ? <Loader2 className="animate-spin" size={15} /> : "Buy now"} {!buying && <Store size={15} />}</button><button onClick={() => void share()} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-border text-xs font-black uppercase tracking-wider transition hover:border-brand-accent hover:text-brand-accent"><Copy size={14} /> Share product</button>{product.resalePolicy !== "not_allowed" && product.seller.id !== userId && <button disabled={referralBusy} onClick={()=>void shareReferralLink()} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-accent/40 text-xs font-black uppercase tracking-wider text-brand-accent transition hover:bg-brand-accent/10 disabled:opacity-50"><BadgePercent size={14}/>Refer & Earn{product.resalePolicy === "fixed_percent" && product.resaleCommissionPercent ? ` ${product.resaleCommissionPercent}%` : ""}</button>}<section className="mt-5 rounded-2xl border border-brand-border bg-brand-bg p-4"><div className="flex items-center gap-3"><Link to={`/marketplace/creator/${product.seller.id}`} className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-accent/10 text-brand-accent">{product.seller.avatar ? <img src={product.seller.avatar} alt="" className="h-full w-full object-cover" /> : <UserRound size={19} />}</Link><Link to={`/marketplace/creator/${product.seller.id}`} className="min-w-0 flex-1"><p className="truncate text-sm font-black">{product.seller.name || "Plugsy creator"} {product.seller.verified && <CheckCircle2 className="inline text-brand-accent" size={14} fill="currentColor" />}</p><p className="mt-0.5 truncate text-xs text-brand-text-secondary">{product.seller.username ? `@${product.seller.username}` : product.seller.trustScore === null ? "New creator" : `Trust score ${product.seller.trustScore}/100`}</p></Link></div><div className="mt-3 grid grid-cols-2 gap-2"><Link to={`/marketplace/creator/${product.seller.id}`} className="flex h-11 items-center justify-center rounded-xl border border-brand-border text-xs font-black">View profile</Link>{product.seller.id !== userId && <button disabled={followBusy} onClick={() => void toggleFollow()} className="flex h-11 items-center justify-center gap-2 rounded-xl border border-brand-accent/40 text-xs font-black text-brand-accent disabled:opacity-50">{following ? <UserMinus size={15} /> : <UserPlus size={15} />}{following ? "Following" : "Follow creator"}</button>}</div></section><div className="mt-7 space-y-4 border-t border-brand-border pt-6"><div className="flex gap-3"><ShieldCheck className="mt-0.5 shrink-0 text-brand-accent" size={18} /><div><h2 className="text-sm font-black">10-hour buyer protection</h2><p className="mt-1 text-xs leading-5 text-brand-text-secondary">Report a genuine problem before seller funds are released.</p></div></div><div className="flex gap-3"><LockKeyhole className="mt-0.5 shrink-0 text-brand-accent" size={18} /><div><h2 className="text-sm font-black">Safe delivery</h2><p className="mt-1 text-xs leading-5 text-brand-text-secondary">Your product is delivered only after a confirmed payment.</p></div></div></div></aside>
-      </div>
-      <SellerContact product={product} currentUserId={userId} onContact={contactSeller} />
-      <section className="mt-7 max-w-3xl rounded-[2rem] border border-brand-border bg-brand-surface p-6 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-400/10 text-amber-400"><Star size={18}/></span><div><h2 className="font-black">Verified buyer reviews</h2><p className="text-xs text-brand-text-secondary">Only confirmed buyers can leave a review. Email addresses stay private.</p></div></div>{reviewSummary.count > 0 && <span className="rounded-full border border-brand-border px-3 py-1.5 text-xs font-black"><Star className="mr-1 inline fill-amber-400 text-amber-400" size={13}/>{Number(reviewSummary.average || 0).toFixed(1)} · {reviewSummary.count}</span>}</div>{reviewSummary.count > 0 && <><div className="mt-5 grid grid-cols-5 gap-2">{[5,4,3,2,1].map((rating) => <div key={rating} className="text-center text-[10px] font-bold text-brand-text-secondary"><span className="mb-1 block h-1.5 overflow-hidden rounded-full bg-brand-bg"><span className="block h-full bg-amber-400" style={{ width: `${Math.round(((reviewSummary.ratings?.[rating] || 0) / reviewSummary.count) * 100)}%` }} /></span>{rating}★</div>)}</div><div className="mt-5 flex flex-wrap gap-2">{([['all','All'],['positive','3–5 stars'],['critical','1–2 stars']] as const).map(([value,label]) => <button key={value} onClick={() => setReviewFilter(value)} className={`rounded-full border px-3 py-1.5 text-xs font-bold ${reviewFilter === value ? 'border-brand-accent bg-brand-accent/10 text-brand-accent' : 'border-brand-border text-brand-text-secondary'}`}>{label}</button>)}</div></>}{reviews.length ? <div className="mt-5 space-y-4">{visibleReviews.length ? visibleReviews.map((review) => <article key={review.id} className="border-t border-brand-border pt-4"><div className="flex items-center justify-between gap-3"><p className="text-sm font-black"><CheckCircle2 className="mr-1 inline text-emerald-500" size={13} />{review.buyer?.name || "Verified buyer"}</p><span className="flex gap-0.5">{[1,2,3,4,5].map((value) => <Star key={value} size={14} className={value <= review.rating ? "fill-amber-400 text-amber-400" : "text-brand-border"}/>)}</span></div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-brand-text-secondary">{review.body}</p>{review.sellerResponse && <div className="mt-3 rounded-xl border border-brand-accent/20 bg-brand-accent/[.05] p-3 text-xs leading-5"><strong className="text-brand-accent">Creator response</strong><p className="mt-1 whitespace-pre-wrap text-brand-text-secondary">{review.sellerResponse}</p></div>}</article>) : <p className="border-t border-brand-border pt-4 text-sm text-brand-text-secondary">No reviews match this filter.</p>}</div> : <p className="mt-5 text-sm text-brand-text-secondary">No verified reviews yet. Buyers can review from their Plugsy Library or delivery page.</p>}</section>
-      {product.relatedProducts?.length ? <section className="mt-7 max-w-3xl overflow-hidden rounded-[2rem] border border-brand-border bg-brand-surface p-5 sm:p-8"><h2 className="font-black">More from this creator</h2><p className="mt-1 text-sm text-brand-text-secondary">Related products selected by the seller.</p><div className="mt-5 grid gap-3 sm:grid-cols-2">{product.relatedProducts.map((related) => <Link key={related.id} to={`/marketplace/product/${related.id}`} className="group min-w-0 overflow-hidden rounded-2xl border border-brand-border bg-brand-bg p-4 transition hover:border-brand-accent"><div className="flex min-w-0 gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-brand-accent/10 text-brand-accent">{related.coverImageUrl ? <img src={related.coverImageUrl} alt="" className="h-full w-full object-cover" /> : <Store size={18} />}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{related.title}</strong><span className="mt-1 block line-clamp-2 break-words text-xs text-brand-text-secondary">{related.summary || 'Digital product'}</span><span className="mt-2 flex items-center justify-between text-xs font-black">{formatNaira(related.price)} <ArrowRight size={14} className="shrink-0 text-brand-accent transition group-hover:translate-x-0.5" /></span></span></div></Link>)}</div></section> : null}
-      <section className="mt-7 max-w-3xl rounded-[2rem] border border-brand-border bg-brand-surface p-6 sm:p-8"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-accent/10 text-brand-accent"><MessageCircle size={18} /></span><div><h2 className="font-black">Product conversation</h2><p className="text-xs text-brand-text-secondary">Ask useful questions and share honest feedback.</p></div></div><form onSubmit={postComment} className="mt-5 flex gap-2"><input value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={800} placeholder="Write a comment…" className="h-11 min-w-0 flex-1 rounded-xl border border-brand-border bg-brand-bg px-4 text-sm outline-none focus:border-brand-accent"/><button disabled={!commentText.trim() || commentBusy} className="btn-primary h-11 px-4 text-xs font-black disabled:opacity-50">{commentBusy ? <Loader2 className="animate-spin" size={15} /> : "Post"}</button></form><div className="mt-5 space-y-4">{comments.length ? comments.map((comment) => <article key={comment.id} className="flex gap-3 border-t border-brand-border pt-4"><span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-accent/10 text-xs font-black text-brand-accent">{comment.author.avatar ? <img src={comment.author.avatar} alt="" className="h-full w-full object-cover"/> : (comment.author.name || "P").slice(0, 1)}</span><div className="min-w-0"><p className="text-xs font-black">{comment.author.name} <span className="font-medium text-brand-text-secondary">· {new Date(comment.createdAt).toLocaleDateString()}</span></p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-brand-text-secondary">{comment.body}</p></div></article>) : <p className="py-4 text-sm text-brand-text-secondary">No comments yet. Be the first to ask a helpful question.</p>}</div></section>
-    </div>
-    {approvalOpen && <div className="fixed inset-0 z-[10003] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"><section role="dialog" aria-modal="true" aria-labelledby="affiliate-request-title" className="w-full max-w-md rounded-t-[2rem] border border-brand-border bg-brand-bg p-6 shadow-2xl sm:rounded-[2rem]"><button onClick={()=>setApprovalOpen(false)} className="ml-auto grid h-9 w-9 place-items-center rounded-xl border border-brand-border"><X size={15}/></button><span className="mt-3 grid h-11 w-11 place-items-center rounded-2xl bg-brand-accent/10 text-brand-accent"><BadgePercent size={20}/></span><h2 id="affiliate-request-title" className="mt-5 text-2xl font-black">Request to promote this product</h2><p className="mt-2 text-sm leading-6 text-brand-text-secondary">Suggest the commission you would earn from the seller’s proceeds. The creator must approve it before your tracked link becomes active.</p><label className="mt-5 block"><span className="mb-2 block text-[10px] font-black uppercase tracking-wider text-brand-text-secondary">Requested commission</span><div className="relative"><input value={requestedCommission} onChange={(event)=>setRequestedCommission(event.target.value)} type="number" min="1" max="80" step="0.01" className="h-12 w-full rounded-xl border border-brand-border bg-brand-surface px-4 pr-10 text-sm font-bold outline-none focus:border-brand-accent"/><span className="absolute right-4 top-3.5 text-sm font-black text-brand-text-secondary">%</span></div></label><button disabled={referralBusy} onClick={()=>void requestReferralApproval()} className="btn-primary mt-5 flex h-12 w-full items-center justify-center gap-2 text-xs font-black uppercase tracking-wider disabled:opacity-50">{referralBusy?<Loader2 className="animate-spin" size={16}/>:"Send approval request"}</button><p className="mt-3 text-center text-[10px] leading-5 text-brand-text-secondary">Track requests and earnings from Sell → Affiliate.</p></section></div>}
-    {guestChoiceOpen && <GuestChoice product={product} onClose={() => setGuestChoiceOpen(false)} onSignIn={() => navigate(`/login?redirect=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`)} />}
-    <MarketplaceCookieConsent />
-  </main>;
-}
+  const relatedCount = product.relatedProducts?.length || 0;
+  const totalPrice = product.fee?.total ?? product.price;
+  const hasContactMethods =
+    product.seller.id !== userId &&
+    (product.contactMethods?.plugsyInbox !== false ||
+      Boolean(product.contactMethods?.whatsappUrl) ||
+      Boolean(product.contactMethods?.telegramUrl));
 
-function SellerContact({ product, currentUserId, onContact }: { product: Product; currentUserId: string | null; onContact: () => void }) {
-  const methods = product.contactMethods;
-  if (product.seller.id === currentUserId || (methods?.plugsyInbox === false && !methods?.whatsappUrl && !methods?.telegramUrl)) return null;
-  return <section className="mt-7 max-w-3xl rounded-[2rem] border border-brand-border bg-brand-surface p-6 sm:p-8"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-accent/10 text-brand-accent"><MessageCircle size={18}/></span><div><h2 className="font-black">Ask the seller</h2><p className="text-xs text-brand-text-secondary">Get an answer before you buy, or continue the conversation after delivery.</p></div></div><div className="mt-5 grid gap-2 sm:grid-cols-3">{methods?.plugsyInbox !== false && <button onClick={onContact} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-accent text-xs font-black text-white"><MessageCircle size={15} /> Plugsy Inbox</button>}{methods?.whatsappUrl && <a href={methods.whatsappUrl} target="_blank" rel="noreferrer" className="flex h-11 items-center justify-center gap-2 rounded-xl border border-brand-border text-xs font-black"><Send size={14} /> WhatsApp <ExternalLink size={13}/></a>}{methods?.telegramUrl && <a href={methods.telegramUrl} target="_blank" rel="noreferrer" className="flex h-11 items-center justify-center gap-2 rounded-xl border border-brand-border text-xs font-black"><Send size={14} /> Telegram <ExternalLink size={13}/></a>}</div></section>;
+  const renderReferralBlock = () => {
+    if (product.resalePolicy === "not_allowed") return null;
+    if (referral) {
+      return (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[.06] p-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-black">Referred by {referral.name}</p>
+            <p className="mt-0.5 text-[10px] leading-4 text-brand-text-secondary">
+              Earns {referral.commissionPercent}% from the seller · no extra cost to you.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={removeReferral}
+            aria-label="Remove referral"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-brand-border"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      );
+    }
+    if (!referralExpanded) {
+      return (
+        <button
+          type="button"
+          onClick={() => setReferralExpanded(true)}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-text-secondary transition hover:text-brand-accent"
+        >
+          <BadgePercent size={14} className="text-brand-accent" />
+          + Add referral code (optional)
+        </button>
+      );
+    }
+    return (
+      <div className="rounded-xl border border-brand-accent/25 bg-brand-accent/[.05] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-black">
+            <BadgePercent size={14} className="text-brand-accent" />
+            Who referred you?
+          </span>
+          <button
+            type="button"
+            onClick={() => setReferralExpanded(false)}
+            aria-label="Close referral code input"
+            className="text-brand-text-secondary hover:text-brand-text"
+          >
+            <X size={14} />
+          </button>
+        </div>
+        <div className="mt-2.5 flex gap-2">
+          <input
+            value={referralInput}
+            onChange={(event) => {
+              setReferralInput(event.target.value.toUpperCase());
+              setReferralError("");
+              setReferralOptOut(false);
+            }}
+            placeholder="Enter purchase code"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-brand-border bg-brand-bg px-3 text-xs font-bold uppercase outline-none focus:border-brand-accent"
+          />
+          <button
+            type="button"
+            disabled={!userId || !referralInput.trim() || referralBusy}
+            onClick={() => void validateReferral(referralInput)}
+            className="h-10 shrink-0 rounded-xl bg-brand-text px-4 text-xs font-black text-brand-bg disabled:opacity-40"
+          >
+            {referralBusy ? <Loader2 className="animate-spin" size={14} /> : "Apply"}
+          </button>
+        </div>
+        {!userId && (
+          <p className="mt-2 text-[10px] text-brand-text-secondary">
+            Sign in to apply a purchase code and credit your referrer.
+          </p>
+        )}
+        {referralError && <p className="mt-2 text-xs font-semibold text-red-500">{referralError}</p>}
+      </div>
+    );
+  };
+
+  return (
+    <main className="min-h-screen overflow-x-hidden bg-brand-bg px-4 pb-28 pt-16 text-brand-text sm:px-6 lg:px-8 lg:pb-16 lg:pt-20">
+      <Helmet>
+        <title>{product.title} | Plugsy Marketplace</title>
+        <meta name="description" content={description.slice(0, 180)} />
+        <meta property="og:type" content="product" />
+        <meta property="og:title" content={`${product.title} | Plugsy Marketplace`} />
+        <meta property="og:description" content={description.slice(0, 180)} />
+        {product.coverImageUrl && <meta property="og:image" content={product.coverImageUrl} />}
+      </Helmet>
+
+      <div className="mx-auto max-w-6xl">
+        {/* Compact Top Bar */}
+        <div className="flex items-center justify-between gap-2 py-2">
+          <Link
+            to="/marketplace"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-1 text-sm font-semibold text-brand-text-secondary transition hover:text-brand-accent"
+          >
+            <ArrowLeft size={16} />
+            <span>Marketplace</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            {product.resalePolicy !== "not_allowed" && product.seller.id !== userId && (
+              <button
+                type="button"
+                disabled={referralBusy}
+                onClick={() => void shareReferralLink()}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-brand-accent/40 bg-brand-accent/10 px-3 text-[11px] font-black text-brand-accent transition hover:bg-brand-accent/15 disabled:opacity-50"
+              >
+                <BadgePercent size={14} />
+                <span>
+                  Refer{product.resalePolicy === "fixed_percent" && product.resaleCommissionPercent ? ` ${product.resaleCommissionPercent}%` : ""}
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void share()}
+              aria-label="Share product"
+              className="grid h-9 w-9 place-items-center rounded-xl border border-brand-border bg-brand-surface text-brand-text-secondary transition hover:border-brand-accent hover:text-brand-accent"
+            >
+              <Share2 size={16} />
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-2 grid gap-6 lg:grid-cols-[1.15fr_.85fr] lg:items-start">
+          {/* Left / Main Concept A Column */}
+          <div className="min-w-0 space-y-4">
+            {/* Compact Hero Cover */}
+            <div className="relative aspect-[16/9] max-h-[210px] w-full overflow-hidden rounded-2xl border border-brand-border bg-gradient-to-br from-brand-accent/25 via-brand-surface to-cyan-400/15 sm:max-h-[300px] lg:aspect-[16/10] lg:max-h-none lg:rounded-[1.75rem]">
+              {product.coverImageUrl ? (
+                <img src={product.coverImageUrl} alt={product.title} className="h-full w-full object-cover" />
+              ) : (
+                <MarketplaceMark className="absolute bottom-6 right-6 text-brand-accent/45" size={96} />
+              )}
+              <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur">
+                {category}
+              </span>
+              {product.saleEndsAt && (
+                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-rose-400/30 bg-black/70 px-2.5 py-1 text-[10px] font-black text-rose-300 backdrop-blur">
+                  <Clock3 size={12} />
+                  {saleCountdown(product.saleEndsAt)}
+                </span>
+              )}
+            </div>
+
+            {/* Creator + Trust + Follow Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Link
+                to={`/marketplace/creator/${product.seller.id}`}
+                className="flex min-w-0 items-center gap-2.5 rounded-xl py-0.5 transition hover:opacity-90"
+              >
+                <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full border border-brand-border bg-brand-accent/10 text-brand-accent">
+                  {product.seller.avatar ? (
+                    <img src={product.seller.avatar} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <UserRound size={15} />
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1 truncate text-xs font-black">
+                    <span className="truncate">{product.seller.name || "Plugsy creator"}</span>
+                    {product.seller.verified && (
+                      <CheckCircle2 className="shrink-0 text-brand-accent" size={13} fill="currentColor" />
+                    )}
+                  </span>
+                  {product.seller.username && (
+                    <span className="block truncate text-[10px] text-brand-text-secondary">
+                      @{product.seller.username}
+                    </span>
+                  )}
+                </span>
+              </Link>
+
+              <div className="flex items-center gap-2">
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black text-emerald-400">
+                  {product.seller.trustScore === null ? "New creator" : `${product.seller.trustScore}% Trust`}
+                </span>
+                {product.seller.id !== userId && (
+                  <button
+                    type="button"
+                    disabled={followBusy}
+                    onClick={() => void toggleFollow()}
+                    className="inline-flex h-7 items-center gap-1 rounded-full border border-brand-border bg-brand-surface px-2.5 text-[10px] font-black text-brand-text transition hover:border-brand-accent disabled:opacity-50"
+                  >
+                    {following ? <UserMinus size={12} /> : <UserPlus size={12} />}
+                    {following ? "Following" : "Follow"}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Title & Summary */}
+            <div>
+              <h1 className="break-words text-2xl font-black tracking-tight sm:text-4xl">{product.title}</h1>
+              {product.summary && (
+                <p className="mt-1.5 line-clamp-2 break-words text-xs leading-5 text-brand-text-secondary sm:text-sm sm:leading-6">
+                  {product.summary}
+                </p>
+              )}
+            </div>
+
+            {/* Concept A Segmented Tabs */}
+            <div
+              role="tablist"
+              aria-label="Product details"
+              className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-brand-border bg-brand-surface p-1"
+            >
+              {(
+                [
+                  ["overview", "Overview"],
+                  ["reviews", `Reviews (${reviewSummary.count})`],
+                  ...(relatedCount > 0 ? ([["more", `More (${relatedCount})`]] as const) : []),
+                  ["qa", `Q&A (${comments.length})`],
+                ] as const
+              ).map(([tabId, label]) => (
+                <button
+                  key={tabId}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tabId}
+                  onClick={() => setActiveTab(tabId)}
+                  className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-black transition ${
+                    activeTab === tabId
+                      ? "bg-brand-text text-brand-surface shadow-sm"
+                      : "text-brand-text-secondary hover:text-brand-text"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Active Tab Panel */}
+            <section className="rounded-2xl border border-brand-border bg-brand-surface p-4 sm:p-5">
+              {activeTab === "overview" && (
+                <div className="space-y-4">
+                  <div>
+                    <div
+                      className={`whitespace-pre-wrap break-words text-xs leading-5 text-brand-text-secondary sm:text-sm sm:leading-6 ${
+                        descriptionExpanded ? "" : "line-clamp-4"
+                      }`}
+                    >
+                      {description}
+                    </div>
+                    {description.length > 160 && (
+                      <button
+                        type="button"
+                        onClick={() => setDescriptionExpanded((prev) => !prev)}
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-black text-brand-accent"
+                      >
+                        {descriptionExpanded ? (
+                          <>
+                            Show less <ChevronUp size={13} />
+                          </>
+                        ) : (
+                          <>
+                            Read full details <ChevronDown size={13} />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Compact Trust + Fee summary */}
+                  <div className="grid grid-cols-2 gap-2 border-t border-brand-border pt-3 text-[11px]">
+                    <div className="flex items-center gap-2 rounded-xl bg-brand-bg/70 px-3 py-2">
+                      <ShieldCheck size={15} className="shrink-0 text-brand-accent" />
+                      <span className="font-bold">10h Buyer Protection</span>
+                    </div>
+                    <div className="flex items-center gap-2 rounded-xl bg-brand-bg/70 px-3 py-2">
+                      <LockKeyhole size={15} className="shrink-0 text-brand-accent" />
+                      <span className="font-bold">Instant Safe Delivery</span>
+                    </div>
+                  </div>
+
+                  {/* Ask the seller (compact row) */}
+                  {hasContactMethods && (
+                    <div className="border-t border-brand-border pt-3">
+                      <p className="mb-2 text-[10px] font-black uppercase tracking-wider text-brand-text-secondary">
+                        Ask the seller
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {product.contactMethods?.plugsyInbox !== false && (
+                          <button
+                            type="button"
+                            onClick={contactSeller}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-accent px-3 text-xs font-black text-white"
+                          >
+                            <MessageCircle size={14} /> Plugsy Inbox
+                          </button>
+                        )}
+                        {product.contactMethods?.whatsappUrl && (
+                          <a
+                            href={product.contactMethods.whatsappUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-brand-border px-3 text-xs font-black"
+                          >
+                            <Send size={13} /> WhatsApp <ExternalLink size={12} />
+                          </a>
+                        )}
+                        {product.contactMethods?.telegramUrl && (
+                          <a
+                            href={product.contactMethods.telegramUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-brand-border px-3 text-xs font-black"
+                          >
+                            <Send size={13} /> Telegram <ExternalLink size={12} />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mobile inline referral code */}
+                  <div className="border-t border-brand-border pt-3 lg:hidden">
+                    {renderReferralBlock()}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === "reviews" && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-brand-text-secondary">
+                      Only confirmed buyers can leave a review.
+                    </p>
+                    {reviewSummary.count > 0 && (
+                      <span className="rounded-full border border-brand-border px-2.5 py-1 text-xs font-black">
+                        <Star className="mr-1 inline fill-amber-400 text-amber-400" size={12} />
+                        {Number(reviewSummary.average || 0).toFixed(1)} · {reviewSummary.count}
+                      </span>
+                    )}
+                  </div>
+                  {reviewSummary.count > 0 && (
+                    <>
+                      <div className="grid grid-cols-5 gap-2">
+                        {[5, 4, 3, 2, 1].map((rating) => (
+                          <div key={rating} className="text-center text-[10px] font-bold text-brand-text-secondary">
+                            <span className="mb-1 block h-1.5 overflow-hidden rounded-full bg-brand-bg">
+                              <span
+                                className="block h-full bg-amber-400"
+                                style={{
+                                  width: `${Math.round(((reviewSummary.ratings?.[rating] || 0) / reviewSummary.count) * 100)}%`,
+                                }}
+                              />
+                            </span>
+                            {rating}★
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {(
+                          [
+                            ["all", "All"],
+                            ["positive", "3–5 stars"],
+                            ["critical", "1–2 stars"],
+                          ] as const
+                        ).map(([value, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setReviewFilter(value)}
+                            className={`rounded-full border px-3 py-1 text-xs font-bold ${
+                              reviewFilter === value
+                                ? "border-brand-accent bg-brand-accent/10 text-brand-accent"
+                                : "border-brand-border text-brand-text-secondary"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {reviews.length ? (
+                    <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
+                      {visibleReviews.length ? (
+                        visibleReviews.map((review) => (
+                          <article key={review.id} className="border-t border-brand-border pt-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-black">
+                                <CheckCircle2 className="mr-1 inline text-emerald-500" size={12} />
+                                {review.buyer?.name || "Verified buyer"}
+                              </p>
+                              <span className="flex gap-0.5">
+                                {[1, 2, 3, 4, 5].map((value) => (
+                                  <Star
+                                    key={value}
+                                    size={12}
+                                    className={value <= review.rating ? "fill-amber-400 text-amber-400" : "text-brand-border"}
+                                  />
+                                ))}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-brand-text-secondary">
+                              {review.body}
+                            </p>
+                            {review.sellerResponse && (
+                              <div className="mt-2 rounded-xl border border-brand-accent/20 bg-brand-accent/[.05] p-2.5 text-xs leading-5">
+                                <strong className="text-brand-accent">Creator response</strong>
+                                <p className="mt-1 whitespace-pre-wrap break-words text-brand-text-secondary">
+                                  {review.sellerResponse}
+                                </p>
+                              </div>
+                            )}
+                          </article>
+                        ))
+                      ) : (
+                        <p className="text-xs text-brand-text-secondary">No reviews match this filter.</p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-brand-text-secondary">
+                      No verified reviews yet. Buyers can review from their Plugsy Library.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {activeTab === "more" && relatedCount > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {product.relatedProducts!.map((related) => (
+                    <Link
+                      key={related.id}
+                      to={`/marketplace/product/${related.id}`}
+                      className="group min-w-0 overflow-hidden rounded-xl border border-brand-border bg-brand-bg p-3 transition hover:border-brand-accent"
+                    >
+                      <div className="flex min-w-0 gap-3">
+                        <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-brand-accent/10 text-brand-accent">
+                          {related.coverImageUrl ? (
+                            <img src={related.coverImageUrl} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <Store size={16} />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <strong className="block truncate text-xs">{related.title}</strong>
+                          <span className="mt-0.5 block line-clamp-1 break-words text-[11px] text-brand-text-secondary">
+                            {related.summary || "Digital product"}
+                          </span>
+                          <span className="mt-1.5 flex items-center justify-between text-xs font-black">
+                            {formatNaira(related.price)}
+                            <ArrowRight size={13} className="shrink-0 text-brand-accent transition group-hover:translate-x-0.5" />
+                          </span>
+                        </span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === "qa" && (
+                <div className="space-y-4">
+                  <form onSubmit={postComment} className="flex gap-2">
+                    <input
+                      value={commentText}
+                      onChange={(event) => setCommentText(event.target.value)}
+                      maxLength={800}
+                      placeholder="Ask a question or leave feedback…"
+                      className="h-10 min-w-0 flex-1 rounded-xl border border-brand-border bg-brand-bg px-3 text-xs outline-none focus:border-brand-accent"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!commentText.trim() || commentBusy}
+                      className="btn-primary h-10 shrink-0 px-4 text-xs font-black disabled:opacity-50"
+                    >
+                      {commentBusy ? <Loader2 className="animate-spin" size={14} /> : "Post"}
+                    </button>
+                  </form>
+                  <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+                    {comments.length ? (
+                      comments.map((comment) => (
+                        <article key={comment.id} className="flex gap-2.5 border-t border-brand-border pt-3">
+                          <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-accent/10 text-[11px] font-black text-brand-accent">
+                            {comment.author.avatar ? (
+                              <img src={comment.author.avatar} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              (comment.author.name || "P").slice(0, 1)
+                            )}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-black">
+                              {comment.author.name}{" "}
+                              <span className="font-medium text-brand-text-secondary">
+                                · {new Date(comment.createdAt).toLocaleDateString()}
+                              </span>
+                            </p>
+                            <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-brand-text-secondary">
+                              {comment.body}
+                            </p>
+                          </div>
+                        </article>
+                      ))
+                    ) : (
+                      <p className="text-xs text-brand-text-secondary">
+                        No comments yet. Be the first to ask a helpful question.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Desktop Right Checkout Aside */}
+          <aside className="hidden h-fit min-w-0 rounded-[2rem] border border-brand-border bg-brand-surface p-7 shadow-xl lg:block">
+            <p className="text-[10px] font-black uppercase tracking-[.2em] text-brand-accent">Digital product</p>
+            {product.originalPrice && (
+              <p className="mt-3 text-sm font-bold text-brand-text-secondary line-through">
+                {formatNaira(product.originalPrice)}
+              </p>
+            )}
+            <p className={`${product.originalPrice ? "mt-1" : "mt-3"} text-4xl font-black tracking-tight`}>
+              {formatNaira(totalPrice)}
+            </p>
+            {product.saleEndsAt && (
+              <p className="mt-3 flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-400/[.07] px-3 py-2 text-xs font-black text-rose-300">
+                <Clock3 size={15} /> Limited-time sale · {saleCountdown(product.saleEndsAt)}
+              </p>
+            )}
+            <div className="mt-4 space-y-2 rounded-xl border border-brand-border bg-brand-text/[.025] p-4 text-xs">
+              <div className="flex justify-between gap-3">
+                <span className="text-brand-text-secondary">Product price</span>
+                <span className="font-bold">{formatNaira(product.price)}</span>
+              </div>
+              {product.fee?.paidBy === "buyer" && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-brand-text-secondary">Marketplace fee ({product.fee.percent}%)</span>
+                  <span className="font-bold">{formatNaira(product.fee.amount)}</span>
+                </div>
+              )}
+              {product.fee?.paidBy === "buyer" ? (
+                <div className="flex justify-between gap-3 border-t border-brand-border pt-2 font-black">
+                  <span>Total today</span>
+                  <span>{formatNaira(product.fee.total)}</span>
+                </div>
+              ) : (
+                <p className="leading-5 text-brand-text-secondary">
+                  The seller covers the {product.fee?.percent || 0}% Marketplace fee. You pay the product price shown.
+                </p>
+              )}
+            </div>
+
+            <div className="mt-4">{renderReferralBlock()}</div>
+
+            <button
+              type="button"
+              disabled={buying}
+              onClick={() => void buyWithWallet()}
+              className="btn-primary mt-6 flex h-12 w-full items-center justify-center gap-2 px-5 text-xs font-black uppercase tracking-wider disabled:opacity-60"
+            >
+              {buying ? <Loader2 className="animate-spin" size={15} /> : "Buy now"} {!buying && <Store size={15} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => void share()}
+              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-border text-xs font-black uppercase tracking-wider transition hover:border-brand-accent hover:text-brand-accent"
+            >
+              <Copy size={14} /> Share product
+            </button>
+            {product.resalePolicy !== "not_allowed" && product.seller.id !== userId && (
+              <button
+                type="button"
+                disabled={referralBusy}
+                onClick={() => void shareReferralLink()}
+                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-accent/40 text-xs font-black uppercase tracking-wider text-brand-accent transition hover:bg-brand-accent/10 disabled:opacity-50"
+              >
+                <BadgePercent size={14} /> Refer & Earn
+                {product.resalePolicy === "fixed_percent" && product.resaleCommissionPercent
+                  ? ` ${product.resaleCommissionPercent}%`
+                  : ""}
+              </button>
+            )}
+            <div className="mt-5 border-t border-brand-border pt-4">
+              <TrustScoreMeter score={product.seller.trustScore} compact />
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      {/* Mobile Sticky Bottom Checkout Dock */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-brand-border bg-brand-bg/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-black tracking-tight">{formatNaira(totalPrice)}</span>
+              {product.originalPrice && (
+                <span className="text-xs font-bold text-brand-text-secondary line-through">
+                  {formatNaira(product.originalPrice)}
+                </span>
+              )}
+            </div>
+            <p className="truncate text-[10px] font-semibold text-brand-text-secondary">
+              {product.fee?.paidBy === "buyer"
+                ? `incl. ${formatNaira(product.fee.amount)} fee`
+                : "No extra buyer fees"}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={buying}
+            onClick={() => void buyWithWallet()}
+            className="btn-primary flex h-11 shrink-0 items-center justify-center gap-2 px-6 text-xs font-black uppercase tracking-wider disabled:opacity-60"
+          >
+            {buying ? <Loader2 className="animate-spin" size={15} /> : "Buy now"}
+            {!buying && <Store size={14} />}
+          </button>
+        </div>
+      </div>
+
+      {approvalOpen && (
+        <div className="fixed inset-0 z-[10003] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+          <section role="dialog" aria-modal="true" aria-labelledby="affiliate-request-title" className="w-full max-w-md rounded-t-[2rem] border border-brand-border bg-brand-bg p-6 shadow-2xl sm:rounded-[2rem]">
+            <button onClick={() => setApprovalOpen(false)} className="ml-auto grid h-9 w-9 place-items-center rounded-xl border border-brand-border"><X size={15} /></button>
+            <span className="mt-3 grid h-11 w-11 place-items-center rounded-2xl bg-brand-accent/10 text-brand-accent"><BadgePercent size={20} /></span>
+            <h2 id="affiliate-request-title" className="mt-5 text-2xl font-black">Request to promote this product</h2>
+            <p className="mt-2 text-sm leading-6 text-brand-text-secondary">Suggest the commission you would earn from the seller’s proceeds. The creator must approve it before your tracked link becomes active.</p>
+            <label className="mt-5 block">
+              <span className="mb-2 block text-[10px] font-black uppercase tracking-wider text-brand-text-secondary">Requested commission</span>
+              <div className="relative">
+                <input value={requestedCommission} onChange={(event) => setRequestedCommission(event.target.value)} type="number" min="1" max="80" step="0.01" className="h-12 w-full rounded-xl border border-brand-border bg-brand-surface px-4 pr-10 text-sm font-bold outline-none focus:border-brand-accent" />
+                <span className="absolute right-4 top-3.5 text-sm font-black text-brand-text-secondary">%</span>
+              </div>
+            </label>
+            <button disabled={referralBusy} onClick={() => void requestReferralApproval()} className="btn-primary mt-5 flex h-12 w-full items-center justify-center gap-2 text-xs font-black uppercase tracking-wider disabled:opacity-50">
+              {referralBusy ? <Loader2 className="animate-spin" size={16} /> : "Send approval request"}
+            </button>
+            <p className="mt-3 text-center text-[10px] leading-5 text-brand-text-secondary">Track requests and earnings from Sell → Affiliate.</p>
+          </section>
+        </div>
+      )}
+      {guestChoiceOpen && (
+        <GuestChoice
+          product={product}
+          onClose={() => setGuestChoiceOpen(false)}
+          onSignIn={() => navigate(`/login?redirect=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`)}
+        />
+      )}
+      <MarketplaceCookieConsent hideFloatingTriggerOnMobile />
+    </main>
+  );
 }
 
 function GuestChoice({ product, onClose, onSignIn }: { product: Product; onClose: () => void; onSignIn: () => void }) {
