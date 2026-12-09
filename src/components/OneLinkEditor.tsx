@@ -7,6 +7,7 @@ import React, {
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@clerk/clerk-react";
 import { useTheme } from "../lib/ThemeContext";
+import { CopyActionButton } from "./ui/PlugsyMotion";
 import {
   ArrowDown,
   ArrowLeft,
@@ -810,14 +811,22 @@ export default function OneLinkEditor({
                 ? `plugsy.ng/one/${initialProfile.username}`
                 : "Set up your One Link handle to publish"}
             </span>
-            <button
-              type="button"
-              onClick={copyPublicUrl}
-              aria-label="Copy public One Link URL"
-              className="rounded-lg p-2 text-white/60 transition hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <Copy aria-hidden="true" size={15} />
-            </button>
+            <CopyActionButton
+              onCopy={async () => {
+                if (!initialProfile.username) {
+                  toast.error("Set up your One Link handle before sharing.");
+                  return false;
+                }
+                await navigator.clipboard.writeText(getCanonicalOneLinkUrl(initialProfile.username));
+                toast.success("One Link URL copied.");
+                return true;
+              }}
+              label=""
+              copiedLabel="Copied"
+              ariaLabel="Copy public One Link URL"
+              className="rounded-lg p-2 text-xs font-bold text-white/60 transition hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              iconSize={15}
+            />
             <button
               type="button"
               onClick={sharePublicUrl}

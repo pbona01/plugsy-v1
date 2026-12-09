@@ -9,6 +9,7 @@ import SellerVerification from "../components/marketplace/SellerVerification";
 import ResaleWorkspace from "../components/marketplace/ResaleWorkspace";
 import { compressAndUpload } from "../utils/uploadMedia";
 import { PlugsyOrb } from "../components/mascot/PlugsyOrb";
+import { FloatingPlusMenu, StickerPeelBadge } from "../components/ui/PlugsyMotion";
 
 type Tab = "home" | "products" | "orders" | "affiliate" | "setup" | "integrations";
 const money = (n: number) => `₦${Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
@@ -551,6 +552,14 @@ export default function SellerDashboard() {
         </div>
       )}
       <Wizard open={open} step={step} setStep={setStep} form={form} setForm={setForm} editing={editing} listings={listings} busy={busy === "save"} coverBusy={coverBusy} uploadCover={uploadCover} productFiles={productFiles} setProductFiles={setProductFiles} fileProgress={fileProgress} deliveryLinks={deliveryLinks} setDeliveryLinks={setDeliveryLinks} setRemovedDeliveryIds={setRemovedDeliveryIds} close={() => setOpen(false)} save={save} />
+      <FloatingPlusMenu
+        className="lg:hidden"
+        actions={[
+          { id: "new-product", label: "New product", icon: PackagePlus, onClick: () => start() },
+          { id: "products", label: "Products", icon: Box, onClick: () => setTab("products") },
+          { id: "orders", label: "Orders", icon: ShoppingBag, onClick: () => setTab("orders") },
+        ]}
+      />
     </main>
   );
 }
@@ -845,7 +854,13 @@ function Home({ listings, sales, metrics, top, milestones, leaderboard, create, 
                       {step.reached ? <Check size={18} strokeWidth={3} /> : index + 1}
                     </motion.div>
                     <p className={`mt-2 text-xs font-black ${step.reached ? "text-brand-text" : "text-brand-text-secondary"}`}>{step.label}</p>
-                    <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-brand-text-secondary">{step.metric === "volume" ? "Volume" : "Sales"}</p>
+                    {step.reached ? (
+                      <div className="mt-1 flex justify-center">
+                        <StickerPeelBadge label="Unlocked" fulfilled />
+                      </div>
+                    ) : (
+                      <p className="mt-0.5 text-[9px] font-bold uppercase tracking-wide text-brand-text-secondary">{step.metric === "volume" ? "Volume" : "Sales"}</p>
+                    )}
                   </div>
                 ))}
               </div>

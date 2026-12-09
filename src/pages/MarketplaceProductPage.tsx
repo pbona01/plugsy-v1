@@ -8,6 +8,7 @@ import { MarketplaceMark } from "../components/icons/MarketplaceMark";
 import { marketplaceAttempt, clearMarketplaceAttempt } from "../utils/marketplaceAttempt.js";
 import { loadSavedPurchaseCode } from "../lib/purchaseCodeProfile";
 import { TrustScoreMeter } from "../components/marketplace/TrustScoreMeter";
+import { CopyActionButton, SmartActionButton } from "../components/ui/PlugsyMotion";
 import MarketplaceCookieConsent from "../components/marketplace/MarketplaceCookieConsent";
 import { marketplaceMarketingConsent, trackMarketplaceAddToCart, trackMarketplaceCheckout, trackMarketplaceProductView, trackMarketplacePurchase } from "../utils/marketplaceAds";
 import { getSiteOrigin } from "../lib/siteUrl";
@@ -363,14 +364,21 @@ export default function MarketplaceProductPage() {
             placeholder="Enter purchase code"
             className="h-10 min-w-0 flex-1 rounded-xl border border-brand-border bg-brand-bg px-3 text-xs font-bold uppercase outline-none focus:border-brand-accent"
           />
-          <button
-            type="button"
-            disabled={!userId || !referralInput.trim() || referralBusy}
-            onClick={() => void validateReferral(referralInput)}
-            className="h-10 shrink-0 rounded-xl bg-brand-text px-4 text-xs font-black text-brand-bg disabled:opacity-40"
-          >
-            {referralBusy ? <Loader2 className="animate-spin" size={14} /> : "Apply"}
-          </button>
+          <div className="shrink-0">
+            <SmartActionButton
+              state={referralBusy ? "loading" : "idle"}
+              disabled={!userId || !referralInput.trim()}
+              disabledReason={
+                !userId
+                  ? "Sign in first to apply a referral code."
+                  : "Enter a referral code first."
+              }
+              onClick={() => void validateReferral(referralInput)}
+              className="h-10 rounded-xl bg-brand-text px-4 text-xs font-black text-brand-bg"
+            >
+              Apply
+            </SmartActionButton>
+          </div>
         </div>
         {!userId && (
           <p className="mt-2 text-[10px] text-brand-text-secondary">
@@ -865,21 +873,23 @@ export default function MarketplaceProductPage() {
 
             <div className="mt-3">{renderReferralBlock()}</div>
 
-            <button
-              type="button"
-              disabled={buying}
+            <SmartActionButton
+              state={buying ? "loading" : "idle"}
               onClick={() => void buyWithWallet()}
-              className="btn-primary mt-4 flex h-11 w-full items-center justify-center gap-2 px-5 text-xs font-black uppercase tracking-wider disabled:opacity-60"
+              className="btn-primary mt-4 flex h-11 w-full items-center justify-center gap-2 px-5 text-xs font-black uppercase tracking-wider"
             >
-              {buying ? <Loader2 className="animate-spin" size={15} /> : "Buy now"} {!buying && <Store size={15} />}
-            </button>
-            <button
-              type="button"
-              onClick={() => void share()}
+              Buy now <Store size={15} />
+            </SmartActionButton>
+            <CopyActionButton
+              onCopy={async () => {
+                await navigator.clipboard.writeText(window.location.href);
+                toast.success("Product link copied.");
+                return true;
+              }}
+              label="Share product"
+              copiedLabel="Link copied"
               className="mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-brand-border text-xs font-black uppercase tracking-wider transition hover:border-brand-accent hover:text-brand-accent"
-            >
-              <Copy size={14} /> Share product
-            </button>
+            />
             {product.resalePolicy !== "not_allowed" && product.seller.id !== userId && (
               <button
                 type="button"

@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Delete, ShieldCheck } from "lucide-react";
 
 type PlugsyPinKeypadProps = {
@@ -25,6 +27,13 @@ export default function PlugsyPinKeypad({
   busy = false,
   compact = false,
 }: PlugsyPinKeypadProps) {
+  const reduceMotion = useReducedMotion();
+  const [shakeTrigger, setShakeTrigger] = useState(0);
+
+  useEffect(() => {
+    if (error) setShakeTrigger((c) => c + 1);
+  }, [error]);
+
   const press = (key: string) => {
     if (busy) return;
     if (key === "backspace") onChange(value.slice(0, -1));
@@ -45,13 +54,22 @@ export default function PlugsyPinKeypad({
         </div>
       </div>
 
-      <div className={`${compact ? "mt-3 gap-2" : "mt-5 gap-3"} flex justify-center`} aria-label="PIN entry">
+      <motion.div
+        animate={
+          !reduceMotion && shakeTrigger > 0 && error
+            ? { x: [0, -8, 8, -6, 6, -3, 3, 0] }
+            : { x: 0 }
+        }
+        transition={{ duration: 0.36 }}
+        className={`${compact ? "mt-3 gap-2" : "mt-5 gap-3"} flex justify-center`}
+        aria-label="PIN entry"
+      >
         {[0, 1, 2, 3].map((index) => (
-          <span key={index} className={`grid place-items-center rounded-xl border font-black transition-all ${compact ? "h-9 w-9 text-base" : "h-11 w-11 text-lg"} ${index < value.length ? "border-brand-accent bg-brand-accent/15 text-brand-accent shadow-[0_0_16px_rgba(22,119,255,.2)]" : "border-brand-border bg-brand-background/60 text-transparent"}`}>
+          <span key={index} className={`grid place-items-center rounded-xl border font-black transition-all ${compact ? "h-9 w-9 text-base" : "h-11 w-11 text-lg"} ${error ? "border-red-500/70 bg-red-500/15 text-red-400" : index < value.length ? "border-brand-accent bg-brand-accent/15 text-brand-accent shadow-[0_0_16px_rgba(22,119,255,.2)]" : "border-brand-border bg-brand-background/60 text-transparent"}`}>
             {index < value.length ? "•" : "0"}
           </span>
         ))}
-      </div>
+      </motion.div>
 
       <div className={`${compact ? "mt-3 gap-1.5" : "mt-5 gap-2"} grid grid-cols-3`}>
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((key) => (

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth, useUser } from '@clerk/clerk-react';
 import { supabase } from '../lib/supabase';
+import { HoldToConfirmButton, PlugsyReceiptData, PlugsyReceiptModal } from '../components/ui/PlugsyMotion';
 import { toast } from 'react-hot-toast';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
@@ -137,6 +138,7 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
 
   // Withdraw auth state
   const [isWithdrawAuthOpen, setIsWithdrawAuthOpen] = useState(false);
+  const [receiptData, setReceiptData] = useState<PlugsyReceiptData | null>(null);
   const [withdrawPin, setWithdrawPin] = useState('');
   const [withdrawPinError, setWithdrawPinError] = useState('');
 
@@ -438,8 +440,24 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
         throw new Error(data.error);
       }
 
+      const submittedAmount = Number(withdrawAmount);
       clearStableIdempotencyKey("withdrawal");
       toast.success(data.message || 'Withdrawal initiated successfully!');
+      setReceiptData({
+        title: data.manualReview ? 'Withdrawal Under Review' : 'Withdrawal Initiated',
+        subtitle: data.manualReview
+          ? 'Held safely for Plugsy manual review'
+          : `${profile?.bank_name || 'Bank'} · ${profile?.account_number || ''}`,
+        amount: `₦${submittedAmount.toLocaleString('en-NG')}`,
+        statusLabel: data.manualReview ? 'Manual Review' : 'Processing',
+        reference: data.reference || undefined,
+        items: [
+          { label: 'Bank', value: profile?.bank_name || 'Saved bank account' },
+          { label: 'Account', value: profile?.account_number || '—' },
+          { label: 'Fee', value: `₦${FEE.toLocaleString('en-NG')}` },
+          { label: 'Total deducted', value: `₦${(submittedAmount + FEE).toLocaleString('en-NG')}` },
+        ],
+      });
       setWithdrawAmount('');
       setWithdrawPin('');
       setIsWithdrawAuthOpen(false);
@@ -1759,13 +1777,15 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
+                <HoldToConfirmButton
+                  label="Hold to Authorize"
+                  holdingLabel="Keep holding…"
+                  confirmedLabel="Authorized"
                   disabled={isWithdrawing || withdrawPin.length !== 4}
-                  className="px-5 py-2 bg-brand-accent hover:bg-brand-accent/90 disabled:opacity-50 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5"
-                >
-                  {isWithdrawing ? 'Authorizing...' : 'Authorize Withdrawal'}
-                </button>
+                  busy={isWithdrawing}
+                  onConfirm={() => void handleWithdrawSubmit({ preventDefault: () => {} } as React.FormEvent)}
+                  className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accent/90 disabled:opacity-50 text-white rounded-xl text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+                />
               </div>
             </form>
           </div>
@@ -1773,6 +1793,7 @@ export const Wallet = ({ showHistoryOnly = false }: WalletProps) => {
       )}
 
       {isPinResetOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 px-4 backdrop-blur-md"><div className="relative w-full max-w-md rounded-3xl border border-brand-accent/25 bg-brand-surface p-5 shadow-2xl sm:p-7"><button type="button" onClick={()=>{setIsPinResetOpen(false);window.history.replaceState({},'',window.location.pathname);}} className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-xl border border-brand-border text-brand-text-secondary"><X size={16}/></button><div className="mb-5 text-center"><div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-accent text-white"><ShieldCheck size={24}/></div><h2 className="mt-4 text-xl font-black text-brand-text-primary">Reset your Plugsy PIN</h2><p className="mt-2 text-xs leading-5 text-brand-text-secondary">Choose a new four-digit PIN for your wallet.</p></div><form onSubmit={handleResetPin} className="space-y-4"><PlugsyPinKeypad value={pinResetInput} onChange={setPinResetInput} title="New wallet PIN"/><label className="block text-xs font-bold text-brand-text-secondary">Confirm new PIN<input type="password" inputMode="numeric" maxLength={4} value={pinResetConfirm} onChange={e=>setPinResetConfirm(e.target.value.replace(/\D/g,''))} className="mt-2 h-11 w-full rounded-xl border border-brand-border bg-brand-background px-4 text-center text-lg tracking-[.8em] text-brand-text-primary outline-none focus:border-brand-accent"/></label>{pinResetError&&<p role="alert" className="text-center text-xs font-semibold text-red-500">{pinResetError}</p>}<button disabled={pinResetBusy||pinResetInput.length!==4||pinResetConfirm.length!==4} className="h-11 w-full rounded-xl bg-brand-accent text-sm font-black text-white disabled:opacity-50">{pinResetBusy?'Saving…':'Save new PIN'}</button></form></div></div>}
+      <PlugsyReceiptModal receipt={receiptData} onClose={() => setReceiptData(null)} />
     </div>
   );
 };
