@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "@clerk/clerk-react";
-import { ArrowLeft, ArrowRight, BadgePercent, CheckCircle2, ChevronDown, ChevronUp, Clock3, Copy, ExternalLink, Loader2, LockKeyhole, Mail, MessageCircle, Send, Share2, ShieldCheck, Star, Store, UserMinus, UserPlus, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgePercent, CheckCircle2, ChevronDown, ChevronUp, Clock3, Cookie, Copy, ExternalLink, Loader2, LockKeyhole, Mail, MessageCircle, Send, Share2, ShieldCheck, Star, Store, UserMinus, UserPlus, UserRound, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { MarketplaceMark } from "../components/icons/MarketplaceMark";
 import { marketplaceAttempt, clearMarketplaceAttempt } from "../utils/marketplaceAttempt.js";
@@ -383,7 +383,7 @@ export default function MarketplaceProductPage() {
   };
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-brand-bg px-4 pb-28 pt-16 text-brand-text sm:px-6 lg:px-8 lg:pb-16 lg:pt-20">
+    <main className="min-h-screen overflow-x-hidden bg-brand-bg px-4 pb-28 pt-16 text-brand-text sm:px-6 lg:px-8 lg:pb-8 lg:pt-16">
       <Helmet>
         <title>{product.title} | Plugsy Marketplace</title>
         <meta name="description" content={description.slice(0, 180)} />
@@ -398,7 +398,7 @@ export default function MarketplaceProductPage() {
         <div className="flex items-center justify-between gap-2 py-2">
           <Link
             to="/marketplace"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-1 text-sm font-semibold text-brand-text-secondary transition hover:text-brand-accent"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-1 text-sm font-semibold text-brand-text-secondary transition hover:text-brand-accent"
           >
             <ArrowLeft size={16} />
             <span>Marketplace</span>
@@ -425,84 +425,98 @@ export default function MarketplaceProductPage() {
             >
               <Share2 size={16} />
             </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("plugsy-open-cookie-consent"))}
+              aria-label="Cookie settings"
+              className="hidden h-9 items-center gap-1.5 rounded-xl border border-brand-border bg-brand-surface px-2.5 text-[11px] font-bold text-brand-text-secondary transition hover:border-brand-accent hover:text-brand-text sm:inline-flex"
+            >
+              <Cookie size={14} />
+              <span className="hidden md:inline">Cookies</span>
+            </button>
           </div>
         </div>
 
-        <div className="mt-2 grid gap-6 lg:grid-cols-[1.15fr_.85fr] lg:items-start">
+        <div className="mt-2 grid gap-5 lg:grid-cols-[1.22fr_.78fr] lg:items-start">
           {/* Left / Main Concept A Column */}
           <div className="min-w-0 space-y-4">
-            {/* Compact Hero Cover */}
-            <div className="relative aspect-[16/9] max-h-[210px] w-full overflow-hidden rounded-2xl border border-brand-border bg-gradient-to-br from-brand-accent/25 via-brand-surface to-cyan-400/15 sm:max-h-[300px] lg:aspect-[16/10] lg:max-h-none lg:rounded-[1.75rem]">
-              {product.coverImageUrl ? (
-                <img src={product.coverImageUrl} alt={product.title} className="h-full w-full object-cover" />
-              ) : (
-                <MarketplaceMark className="absolute bottom-6 right-6 text-brand-accent/45" size={96} />
-              )}
-              <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-black/50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur">
-                {category}
-              </span>
-              {product.saleEndsAt && (
-                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-rose-400/30 bg-black/70 px-2.5 py-1 text-[10px] font-black text-rose-300 backdrop-blur">
-                  <Clock3 size={12} />
-                  {saleCountdown(product.saleEndsAt)}
+            {/* Compact Header Card on PC / Vertical Hero + Identity on Mobile */}
+            <div className="space-y-3 lg:flex lg:items-center lg:gap-5 lg:space-y-0 lg:rounded-2xl lg:border lg:border-brand-border lg:bg-brand-surface lg:p-4">
+              {/* Compact Hero Cover */}
+              <div className="relative aspect-[16/9] max-h-[210px] w-full overflow-hidden rounded-2xl border border-brand-border bg-gradient-to-br from-brand-accent/25 via-brand-surface to-cyan-400/15 sm:max-h-[260px] lg:h-[132px] lg:w-[210px] lg:max-h-none lg:shrink-0 lg:rounded-xl">
+                {product.coverImageUrl ? (
+                  <img src={product.coverImageUrl} alt={product.title} className="h-full w-full object-cover" />
+                ) : (
+                  <MarketplaceMark className="absolute bottom-4 right-4 text-brand-accent/45" size={64} />
+                )}
+                <span className="absolute left-2.5 top-2.5 rounded-full border border-white/20 bg-black/55 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white backdrop-blur">
+                  {category}
                 </span>
-              )}
-            </div>
-
-            {/* Creator + Trust + Follow Row */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Link
-                to={`/marketplace/creator/${product.seller.id}`}
-                className="flex min-w-0 items-center gap-2.5 rounded-xl py-0.5 transition hover:opacity-90"
-              >
-                <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full border border-brand-border bg-brand-accent/10 text-brand-accent">
-                  {product.seller.avatar ? (
-                    <img src={product.seller.avatar} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    <UserRound size={15} />
-                  )}
-                </span>
-                <span className="min-w-0">
-                  <span className="flex items-center gap-1 truncate text-xs font-black">
-                    <span className="truncate">{product.seller.name || "Plugsy creator"}</span>
-                    {product.seller.verified && (
-                      <CheckCircle2 className="shrink-0 text-brand-accent" size={13} fill="currentColor" />
-                    )}
+                {product.saleEndsAt && (
+                  <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-rose-400/30 bg-black/70 px-2 py-0.5 text-[10px] font-black text-rose-300 backdrop-blur lg:hidden">
+                    <Clock3 size={11} />
+                    {saleCountdown(product.saleEndsAt)}
                   </span>
-                  {product.seller.username && (
-                    <span className="block truncate text-[10px] text-brand-text-secondary">
-                      @{product.seller.username}
-                    </span>
-                  )}
-                </span>
-              </Link>
-
-              <div className="flex items-center gap-2">
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black text-emerald-400">
-                  {product.seller.trustScore === null ? "New creator" : `${product.seller.trustScore}% Trust`}
-                </span>
-                {product.seller.id !== userId && (
-                  <button
-                    type="button"
-                    disabled={followBusy}
-                    onClick={() => void toggleFollow()}
-                    className="inline-flex h-7 items-center gap-1 rounded-full border border-brand-border bg-brand-surface px-2.5 text-[10px] font-black text-brand-text transition hover:border-brand-accent disabled:opacity-50"
-                  >
-                    {following ? <UserMinus size={12} /> : <UserPlus size={12} />}
-                    {following ? "Following" : "Follow"}
-                  </button>
                 )}
               </div>
-            </div>
 
-            {/* Title & Summary */}
-            <div>
-              <h1 className="break-words text-2xl font-black tracking-tight sm:text-4xl">{product.title}</h1>
-              {product.summary && (
-                <p className="mt-1.5 line-clamp-2 break-words text-xs leading-5 text-brand-text-secondary sm:text-sm sm:leading-6">
-                  {product.summary}
-                </p>
-              )}
+              <div className="min-w-0 flex-1 space-y-2.5 lg:flex lg:flex-col-reverse lg:gap-2 lg:space-y-0">
+                {/* Creator + Trust + Follow Row */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link
+                    to={`/marketplace/creator/${product.seller.id}`}
+                    className="flex min-w-0 items-center gap-2 rounded-xl py-0.5 transition hover:opacity-90"
+                  >
+                    <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full border border-brand-border bg-brand-accent/10 text-brand-accent">
+                      {product.seller.avatar ? (
+                        <img src={product.seller.avatar} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <UserRound size={15} />
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1 truncate text-xs font-black">
+                        <span className="truncate">{product.seller.name || "Plugsy creator"}</span>
+                        {product.seller.verified && (
+                          <CheckCircle2 className="shrink-0 text-brand-accent" size={13} fill="currentColor" />
+                        )}
+                      </span>
+                      {product.seller.username && (
+                        <span className="block truncate text-[10px] text-brand-text-secondary">
+                          @{product.seller.username}
+                        </span>
+                      )}
+                    </span>
+                  </Link>
+
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black text-emerald-400">
+                      {product.seller.trustScore === null ? "New creator" : `${product.seller.trustScore}% Trust`}
+                    </span>
+                    {product.seller.id !== userId && (
+                      <button
+                        type="button"
+                        disabled={followBusy}
+                        onClick={() => void toggleFollow()}
+                        className="inline-flex h-7 items-center gap-1 rounded-full border border-brand-border bg-brand-bg px-2.5 text-[10px] font-black text-brand-text transition hover:border-brand-accent disabled:opacity-50"
+                      >
+                        {following ? <UserMinus size={12} /> : <UserPlus size={12} />}
+                        {following ? "Following" : "Follow"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Title & Summary */}
+                <div>
+                  <h1 className="break-words text-2xl font-black tracking-tight sm:text-3xl">{product.title}</h1>
+                  {product.summary && (
+                    <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-brand-text-secondary sm:text-sm">
+                      {product.summary}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
 
             {/* Concept A Segmented Tabs */}
@@ -811,22 +825,22 @@ export default function MarketplaceProductPage() {
           </div>
 
           {/* Desktop Right Checkout Aside */}
-          <aside className="hidden h-fit min-w-0 rounded-[2rem] border border-brand-border bg-brand-surface p-7 shadow-xl lg:block">
+          <aside className="hidden h-fit min-w-0 rounded-2xl border border-brand-border bg-brand-surface p-5 shadow-xl lg:block">
             <p className="text-[10px] font-black uppercase tracking-[.2em] text-brand-accent">Digital product</p>
-            {product.originalPrice && (
-              <p className="mt-3 text-sm font-bold text-brand-text-secondary line-through">
-                {formatNaira(product.originalPrice)}
-              </p>
-            )}
-            <p className={`${product.originalPrice ? "mt-1" : "mt-3"} text-4xl font-black tracking-tight`}>
-              {formatNaira(totalPrice)}
-            </p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+              {product.originalPrice && (
+                <p className="text-base font-bold text-brand-text-secondary line-through">
+                  {formatNaira(product.originalPrice)}
+                </p>
+              )}
+              <p className="text-3xl font-black tracking-tight">{formatNaira(totalPrice)}</p>
+            </div>
             {product.saleEndsAt && (
-              <p className="mt-3 flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-400/[.07] px-3 py-2 text-xs font-black text-rose-300">
-                <Clock3 size={15} /> Limited-time sale · {saleCountdown(product.saleEndsAt)}
+              <p className="mt-2.5 flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-400/[.07] px-3 py-1.5 text-xs font-black text-rose-300">
+                <Clock3 size={14} /> Limited-time sale · {saleCountdown(product.saleEndsAt)}
               </p>
             )}
-            <div className="mt-4 space-y-2 rounded-xl border border-brand-border bg-brand-text/[.025] p-4 text-xs">
+            <div className="mt-3 space-y-1.5 rounded-xl border border-brand-border bg-brand-text/[.025] p-3 text-xs">
               <div className="flex justify-between gap-3">
                 <span className="text-brand-text-secondary">Product price</span>
                 <span className="font-bold">{formatNaira(product.price)}</span>
@@ -838,7 +852,7 @@ export default function MarketplaceProductPage() {
                 </div>
               )}
               {product.fee?.paidBy === "buyer" ? (
-                <div className="flex justify-between gap-3 border-t border-brand-border pt-2 font-black">
+                <div className="flex justify-between gap-3 border-t border-brand-border pt-1.5 font-black">
                   <span>Total today</span>
                   <span>{formatNaira(product.fee.total)}</span>
                 </div>
@@ -849,20 +863,20 @@ export default function MarketplaceProductPage() {
               )}
             </div>
 
-            <div className="mt-4">{renderReferralBlock()}</div>
+            <div className="mt-3">{renderReferralBlock()}</div>
 
             <button
               type="button"
               disabled={buying}
               onClick={() => void buyWithWallet()}
-              className="btn-primary mt-6 flex h-12 w-full items-center justify-center gap-2 px-5 text-xs font-black uppercase tracking-wider disabled:opacity-60"
+              className="btn-primary mt-4 flex h-11 w-full items-center justify-center gap-2 px-5 text-xs font-black uppercase tracking-wider disabled:opacity-60"
             >
               {buying ? <Loader2 className="animate-spin" size={15} /> : "Buy now"} {!buying && <Store size={15} />}
             </button>
             <button
               type="button"
               onClick={() => void share()}
-              className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-border text-xs font-black uppercase tracking-wider transition hover:border-brand-accent hover:text-brand-accent"
+              className="mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-brand-border text-xs font-black uppercase tracking-wider transition hover:border-brand-accent hover:text-brand-accent"
             >
               <Copy size={14} /> Share product
             </button>
@@ -871,7 +885,7 @@ export default function MarketplaceProductPage() {
                 type="button"
                 disabled={referralBusy}
                 onClick={() => void shareReferralLink()}
-                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-accent/40 text-xs font-black uppercase tracking-wider text-brand-accent transition hover:bg-brand-accent/10 disabled:opacity-50"
+                className="mt-2.5 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-brand-accent/40 text-xs font-black uppercase tracking-wider text-brand-accent transition hover:bg-brand-accent/10 disabled:opacity-50"
               >
                 <BadgePercent size={14} /> Refer & Earn
                 {product.resalePolicy === "fixed_percent" && product.resaleCommissionPercent
@@ -879,7 +893,7 @@ export default function MarketplaceProductPage() {
                   : ""}
               </button>
             )}
-            <div className="mt-5 border-t border-brand-border pt-4">
+            <div className="mt-4 border-t border-brand-border pt-3">
               <TrustScoreMeter score={product.seller.trustScore} compact />
             </div>
           </aside>
@@ -944,7 +958,7 @@ export default function MarketplaceProductPage() {
           onSignIn={() => navigate(`/login?redirect=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`)}
         />
       )}
-      <MarketplaceCookieConsent hideFloatingTriggerOnMobile />
+      <MarketplaceCookieConsent hideFloatingTrigger />
     </main>
   );
 }
