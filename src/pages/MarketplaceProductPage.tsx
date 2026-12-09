@@ -297,6 +297,10 @@ export default function MarketplaceProductPage() {
   const visibleReviews = reviews.filter((review) => reviewFilter === "all" || (reviewFilter === "positive" ? review.rating >= 3 : review.rating < 3));
   const relatedCount = product.relatedProducts?.length || 0;
   const totalPrice = product.fee?.total ?? product.price;
+  const discountPercent =
+    product.originalPrice && product.originalPrice > product.price
+      ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+      : 0;
   const hasContactMethods =
     product.seller.id !== userId &&
     (product.contactMethods?.plugsyInbox !== false ||
@@ -402,8 +406,8 @@ export default function MarketplaceProductPage() {
       </Helmet>
 
       <div className="mx-auto max-w-6xl">
-        {/* Compact Top Bar */}
-        <div className="flex items-center justify-between gap-2 py-2">
+        {/* Desktop Top Bar (Mobile uses floating glass buttons inside Concept C hero) */}
+        <div className="hidden items-center justify-between gap-2 py-2 lg:flex">
           <Link
             to="/marketplace"
             className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-1 text-sm font-semibold text-brand-text-secondary transition hover:text-brand-accent"
@@ -437,38 +441,114 @@ export default function MarketplaceProductPage() {
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent("plugsy-open-cookie-consent"))}
               aria-label="Cookie settings"
-              className="hidden h-9 items-center gap-1.5 rounded-xl border border-brand-border bg-brand-surface px-2.5 text-[11px] font-bold text-brand-text-secondary transition hover:border-brand-accent hover:text-brand-text sm:inline-flex"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-brand-border bg-brand-surface px-2.5 text-[11px] font-bold text-brand-text-secondary transition hover:border-brand-accent hover:text-brand-text"
             >
               <Cookie size={14} />
-              <span className="hidden md:inline">Cookies</span>
+              <span>Cookies</span>
             </button>
           </div>
         </div>
 
-        <div className="mt-2 grid gap-5 lg:grid-cols-[1.22fr_.78fr] lg:items-start">
-          {/* Left / Main Concept A Column */}
-          <div className="min-w-0 space-y-4">
-            {/* Compact Header Card on PC / Vertical Hero + Identity on Mobile */}
+        <div className="mt-1 grid gap-5 lg:mt-2 lg:grid-cols-[1.22fr_.78fr] lg:items-start">
+          {/* Left / Main Concept C + Zero-Scroll PC Column */}
+          <div className="min-w-0 space-y-3.5">
+            {/* Compact Header Card on PC / Concept C Editorial Hero on Mobile */}
             <div className="space-y-3 lg:flex lg:items-center lg:gap-5 lg:space-y-0 lg:rounded-2xl lg:border lg:border-brand-border lg:bg-brand-surface lg:p-4">
-              {/* Compact Hero Cover */}
-              <div className="relative aspect-[16/9] max-h-[210px] w-full overflow-hidden rounded-2xl border border-brand-border bg-gradient-to-br from-brand-accent/25 via-brand-surface to-cyan-400/15 sm:max-h-[260px] lg:h-[132px] lg:w-[210px] lg:max-h-none lg:shrink-0 lg:rounded-xl">
+              {/* Concept C Editorial Hero Cover */}
+              <div className="relative h-[185px] w-full overflow-hidden rounded-2xl border border-white/12 bg-gradient-to-br from-brand-accent/25 via-brand-surface to-cyan-400/15 shadow-[0_14px_34px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)] sm:h-[230px] lg:h-[132px] lg:w-[210px] lg:shrink-0 lg:rounded-xl">
                 {product.coverImageUrl ? (
                   <img src={product.coverImageUrl} alt={product.title} className="h-full w-full object-cover" />
                 ) : (
                   <MarketplaceMark className="absolute bottom-4 right-4 text-brand-accent/45" size={64} />
                 )}
-                <span className="absolute left-2.5 top-2.5 rounded-full border border-white/20 bg-black/55 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white backdrop-blur">
+
+                {/* Mobile Floating Glass Controls (Concept C) */}
+                <Link
+                  to="/marketplace"
+                  aria-label="Back to Marketplace"
+                  className="absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/50 text-white backdrop-blur-md transition active:scale-95 lg:hidden"
+                >
+                  <ArrowLeft size={16} />
+                </Link>
+                <div className="absolute right-3 top-3 flex items-center gap-1.5 lg:hidden">
+                  {product.resalePolicy !== "not_allowed" && product.seller.id !== userId && (
+                    <button
+                      type="button"
+                      disabled={referralBusy}
+                      onClick={() => void shareReferralLink()}
+                      className="inline-flex h-9 items-center gap-1 rounded-full border border-white/20 bg-black/50 px-2.5 text-[10px] font-black text-white backdrop-blur-md disabled:opacity-50"
+                    >
+                      <BadgePercent size={13} />
+                      <span>
+                        Refer{product.resalePolicy === "fixed_percent" && product.resaleCommissionPercent ? ` ${product.resaleCommissionPercent}%` : ""}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void share()}
+                    aria-label="Share product"
+                    className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/50 text-white backdrop-blur-md transition active:scale-95"
+                  >
+                    <Share2 size={15} />
+                  </button>
+                </div>
+
+                {/* Desktop Category Pill */}
+                <span className="absolute left-2.5 top-2.5 hidden rounded-full border border-white/20 bg-black/55 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white backdrop-blur lg:inline-block">
                   {category}
                 </span>
-                {product.saleEndsAt && (
-                  <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-rose-400/30 bg-black/70 px-2 py-0.5 text-[10px] font-black text-rose-300 backdrop-blur lg:hidden">
-                    <Clock3 size={11} />
-                    {saleCountdown(product.saleEndsAt)}
-                  </span>
-                )}
+
+                {/* Mobile Floating Category / Discount Pill (bottom-left) */}
+                <span className="absolute bottom-3 left-3 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white backdrop-blur-md lg:hidden">
+                  {discountPercent > 0 ? `Save ${discountPercent}%` : category}
+                </span>
+
+                {/* Mobile Floating Price Badge (bottom-right) */}
+                <div className="absolute bottom-3 right-3 flex items-baseline gap-1.5 rounded-full border border-white/20 bg-black/65 px-3 py-1 text-white shadow-lg backdrop-blur-md lg:hidden">
+                  {product.originalPrice && (
+                    <span className="text-[11px] font-bold text-white/55 line-through tabular-nums">
+                      {formatNaira(product.originalPrice)}
+                    </span>
+                  )}
+                  <span className="text-sm font-black tracking-tight tabular-nums">{formatNaira(totalPrice)}</span>
+                </div>
               </div>
 
-              <div className="min-w-0 flex-1 space-y-2.5 lg:flex lg:flex-col-reverse lg:gap-2 lg:space-y-0">
+              <div className="min-w-0 flex-1 space-y-2.5">
+                {/* Title & Clear Pricing/Discount/Timer Strip */}
+                <div>
+                  <h1 className="break-words text-2xl font-black tracking-tight sm:text-3xl">{product.title}</h1>
+                  {/* Mobile Clear Pricing + Discount + Timer Strip */}
+                  <div className="mt-2 flex flex-wrap items-center gap-2 lg:hidden">
+                    <span className="text-lg font-black tracking-tight tabular-nums">{formatNaira(totalPrice)}</span>
+                    {product.originalPrice && (
+                      <span className="text-xs font-bold text-brand-text-secondary line-through tabular-nums">
+                        {formatNaira(product.originalPrice)}
+                      </span>
+                    )}
+                    {discountPercent > 0 && (
+                      <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-400">
+                        -{discountPercent}% OFF
+                      </span>
+                    )}
+                    {product.saleEndsAt && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/35 bg-rose-500/15 px-2 py-0.5 text-[10px] font-black text-rose-300 tabular-nums">
+                        <Clock3 size={11} />
+                        {saleCountdown(product.saleEndsAt)}
+                      </span>
+                    )}
+                    <span className="text-[10px] font-semibold text-brand-text-secondary">
+                      · {product.fee?.paidBy === "buyer" ? `incl. ${formatNaira(product.fee.amount)} fee` : "No extra fees"}
+                    </span>
+                  </div>
+                  {product.summary && (
+                    <p className="mt-1.5 hidden line-clamp-2 break-words text-xs leading-5 text-brand-text-secondary lg:block">
+                      {product.summary}
+                    </p>
+                  )}
+                </div>
+
                 {/* Creator + Trust + Follow Row */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link
@@ -489,24 +569,20 @@ export default function MarketplaceProductPage() {
                           <CheckCircle2 className="shrink-0 text-brand-accent" size={13} fill="currentColor" />
                         )}
                       </span>
-                      {product.seller.username && (
-                        <span className="block truncate text-[10px] text-brand-text-secondary">
-                          @{product.seller.username}
-                        </span>
-                      )}
+                      <span className="block truncate text-[10px] text-brand-text-secondary">
+                        {product.seller.username ? `@${product.seller.username} · ` : ""}
+                        {product.seller.trustScore === null ? "New creator" : `${product.seller.trustScore}% Trust`}
+                      </span>
                     </span>
                   </Link>
 
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black text-emerald-400">
-                      {product.seller.trustScore === null ? "New creator" : `${product.seller.trustScore}% Trust`}
-                    </span>
                     {product.seller.id !== userId && (
                       <button
                         type="button"
                         disabled={followBusy}
                         onClick={() => void toggleFollow()}
-                        className="inline-flex h-7 items-center gap-1 rounded-full border border-brand-border bg-brand-bg px-2.5 text-[10px] font-black text-brand-text transition hover:border-brand-accent disabled:opacity-50"
+                        className="inline-flex h-7 items-center gap-1 rounded-full border border-brand-border bg-brand-surface px-2.5 text-[10px] font-black text-brand-text transition hover:border-brand-accent disabled:opacity-50"
                       >
                         {following ? <UserMinus size={12} /> : <UserPlus size={12} />}
                         {following ? "Following" : "Follow"}
@@ -514,31 +590,21 @@ export default function MarketplaceProductPage() {
                     )}
                   </div>
                 </div>
-
-                {/* Title & Summary */}
-                <div>
-                  <h1 className="break-words text-2xl font-black tracking-tight sm:text-3xl">{product.title}</h1>
-                  {product.summary && (
-                    <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-brand-text-secondary sm:text-sm">
-                      {product.summary}
-                    </p>
-                  )}
-                </div>
               </div>
             </div>
 
-            {/* Concept A Segmented Tabs */}
+            {/* Concept C Horizontal Pill Switcher */}
             <div
               role="tablist"
               aria-label="Product details"
-              className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-brand-border bg-brand-surface p-1"
+              className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]"
             >
               {(
                 [
-                  ["overview", "Overview"],
+                  ["overview", "About"],
                   ["reviews", `Reviews (${reviewSummary.count})`],
                   ...(relatedCount > 0 ? ([["more", `More (${relatedCount})`]] as const) : []),
-                  ["qa", `Q&A (${comments.length})`],
+                  ["qa", `Ask (${comments.length})`],
                 ] as const
               ).map(([tabId, label]) => (
                 <button
@@ -547,10 +613,10 @@ export default function MarketplaceProductPage() {
                   role="tab"
                   aria-selected={activeTab === tabId}
                   onClick={() => setActiveTab(tabId)}
-                  className={`flex-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-black transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-black transition ${
                     activeTab === tabId
-                      ? "bg-brand-text text-brand-surface shadow-sm"
-                      : "text-brand-text-secondary hover:text-brand-text"
+                      ? "bg-brand-accent text-white shadow-[0_6px_18px_rgba(22,119,255,0.35)]"
+                      : "border border-brand-border bg-brand-surface text-brand-text-secondary hover:text-brand-text"
                   }`}
                 >
                   {label}
@@ -836,12 +902,17 @@ export default function MarketplaceProductPage() {
           <aside className="hidden h-fit min-w-0 rounded-2xl border border-brand-border bg-brand-surface p-5 shadow-xl lg:block">
             <p className="text-[10px] font-black uppercase tracking-[.2em] text-brand-accent">Digital product</p>
             <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+              <p className="text-3xl font-black tracking-tight tabular-nums">{formatNaira(totalPrice)}</p>
               {product.originalPrice && (
-                <p className="text-base font-bold text-brand-text-secondary line-through">
+                <p className="text-base font-bold text-brand-text-secondary line-through tabular-nums">
                   {formatNaira(product.originalPrice)}
                 </p>
               )}
-              <p className="text-3xl font-black tracking-tight">{formatNaira(totalPrice)}</p>
+              {discountPercent > 0 && (
+                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-black text-emerald-400">
+                  -{discountPercent}% OFF
+                </span>
+              )}
             </div>
             {product.saleEndsAt && (
               <p className="mt-2.5 flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-400/[.07] px-3 py-1.5 text-xs font-black text-rose-300">
@@ -910,33 +981,21 @@ export default function MarketplaceProductPage() {
         </div>
       </div>
 
-      {/* Mobile Sticky Bottom Checkout Dock */}
+      {/* Mobile Sticky Full-Width Concept C Bottom Dock */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-brand-border bg-brand-bg/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-2">
-              <span className="text-xl font-black tracking-tight">{formatNaira(totalPrice)}</span>
-              {product.originalPrice && (
-                <span className="text-xs font-bold text-brand-text-secondary line-through">
-                  {formatNaira(product.originalPrice)}
-                </span>
-              )}
-            </div>
-            <p className="truncate text-[10px] font-semibold text-brand-text-secondary">
-              {product.fee?.paidBy === "buyer"
-                ? `incl. ${formatNaira(product.fee.amount)} fee`
-                : "No extra buyer fees"}
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={buying}
+        <div className="mx-auto max-w-6xl">
+          <SmartActionButton
+            state={buying ? "loading" : "idle"}
             onClick={() => void buyWithWallet()}
-            className="btn-primary flex h-11 shrink-0 items-center justify-center gap-2 px-6 text-xs font-black uppercase tracking-wider disabled:opacity-60"
+            className="btn-primary flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-6 text-xs font-black tracking-wide"
           >
-            {buying ? <Loader2 className="animate-spin" size={15} /> : "Buy now"}
-            {!buying && <Store size={14} />}
-          </button>
+            <span>Buy Now — {formatNaira(totalPrice)}</span>
+            {discountPercent > 0 && (
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-black">
+                -{discountPercent}%
+              </span>
+            )}
+          </SmartActionButton>
         </div>
       </div>
 
