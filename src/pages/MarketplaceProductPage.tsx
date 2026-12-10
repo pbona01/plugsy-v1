@@ -62,6 +62,7 @@ export default function MarketplaceProductPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "reviews" | "more" | "qa">("overview");
   const [referralExpanded, setReferralExpanded] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [, setClock] = useState(0);
   const referralInitialized = useRef<string | null>(null);
 
@@ -293,6 +294,15 @@ export default function MarketplaceProductPage() {
   if (!product) return <main className="grid min-h-screen place-items-center bg-brand-bg px-6 text-center text-brand-text"><div><MarketplaceMark className="mx-auto text-brand-accent" size={44} /><h1 className="mt-5 text-2xl font-black">This product is unavailable</h1><Link className="mt-4 inline-block text-sm font-bold text-brand-accent" to="/marketplace">Explore Marketplace</Link></div></main>;
 
   const description = product.description || product.summary || "This creator has not added a description yet.";
+  const shortPreview = product.summary?.trim() || description;
+  const hasMoreDetails =
+    Boolean(
+      product.summary?.trim() &&
+        product.description?.trim() &&
+        product.description.trim() !== product.summary.trim(),
+    ) ||
+    description.length > 90 ||
+    description.includes("\n");
   const category = product.category.replace(/[_-]/g, " ");
   const visibleReviews = reviews.filter((review) => reviewFilter === "all" || (reviewFilter === "positive" ? review.rating >= 3 : review.rating < 3));
   const relatedCount = product.relatedProducts?.length || 0;
@@ -628,15 +638,36 @@ export default function MarketplaceProductPage() {
             <section className="rounded-2xl border border-brand-border bg-brand-surface p-4 sm:p-5">
               {activeTab === "overview" && (
                 <div className="space-y-4">
-                  <div>
+                  {/* Mobile: clean short preview + Full Details sheet trigger */}
+                  <div className="lg:hidden">
+                    <p
+                      className={`whitespace-pre-wrap break-words text-xs leading-5 text-brand-text-secondary ${
+                        product.summary?.trim() ? "line-clamp-3" : "line-clamp-3"
+                      }`}
+                    >
+                      {shortPreview}
+                    </p>
+                    {hasMoreDetails && (
+                      <button
+                        type="button"
+                        onClick={() => setDetailsOpen(true)}
+                        className="mt-1.5 inline-flex items-center gap-1 text-xs font-black text-brand-accent"
+                      >
+                        Read more <ChevronDown size={13} />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Desktop: expandable inline description */}
+                  <div className="hidden lg:block">
                     <div
-                      className={`whitespace-pre-wrap break-words text-xs leading-5 text-brand-text-secondary sm:text-sm sm:leading-6 ${
+                      className={`whitespace-pre-wrap break-words text-sm leading-6 text-brand-text-secondary ${
                         descriptionExpanded ? "" : "line-clamp-4"
                       }`}
                     >
                       {description}
                     </div>
-                    {description.length > 160 && (
+                    {hasMoreDetails && (
                       <button
                         type="button"
                         onClick={() => setDescriptionExpanded((prev) => !prev)}
@@ -998,6 +1029,57 @@ export default function MarketplaceProductPage() {
           </SmartActionButton>
         </div>
       </div>
+
+      {detailsOpen && (
+        <div
+          className="fixed inset-0 z-[10003] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+          onClick={() => setDetailsOpen(false)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-full-details-title"
+            onClick={(event) => event.stopPropagation()}
+            className="flex max-h-[82dvh] w-full max-w-lg flex-col rounded-t-[2rem] border border-brand-border bg-brand-bg p-5 shadow-2xl sm:rounded-[2rem] sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-brand-border pb-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-[.18em] text-brand-accent">
+                  Product details
+                </p>
+                <h2 id="product-full-details-title" className="mt-1 break-words text-lg font-black">
+                  {product.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailsOpen(false)}
+                aria-label="Close details"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-brand-border"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="mt-4 flex-1 overflow-y-auto pr-1">
+              {product.summary?.trim() && product.description?.trim() && product.description.trim() !== product.summary.trim() && (
+                <p className="mb-3 break-words text-sm font-semibold leading-6 text-brand-text">
+                  {product.summary}
+                </p>
+              )}
+              <div className="whitespace-pre-wrap break-words text-sm leading-6 text-brand-text-secondary">
+                {description}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDetailsOpen(false)}
+              className="btn-primary mt-4 h-11 w-full shrink-0 text-xs font-black uppercase tracking-wider"
+            >
+              Done
+            </button>
+          </section>
+        </div>
+      )}
 
       {approvalOpen && (
         <div className="fixed inset-0 z-[10003] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6">
